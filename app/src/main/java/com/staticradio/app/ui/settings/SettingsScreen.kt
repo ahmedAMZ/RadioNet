@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.settings
 
+import com.staticradio.app.i18n.tr
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -72,7 +73,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-private const val MAX_SLEEP_TIMER_MINUTES = 24 * 60
 private const val KOFI_URL = "https://ko-fi.com/W4T623HDPA"
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,12 +83,7 @@ fun SettingsScreen(
     mixDao: MixDao,
     radioController: RadioController,
     playbackRepository: PlaybackRepository,
-    onManageGenres: () -> Unit,
-    onManageMoods: () -> Unit,
-    onManageStyles: () -> Unit,
     onReorderStations: () -> Unit = {},
-    onReorderMixes: () -> Unit = {},
-    onDiscover: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -100,9 +95,7 @@ fun SettingsScreen(
     val themeMode by viewModel.themeMode.collectAsState()
     val accentColor by viewModel.accentColor.collectAsState()
     val imageShape by viewModel.imageShape.collectAsState()
-    val genreVocabulary by viewModel.genreVocabulary.collectAsState()
     val message by viewModel.importExportMessage.collectAsState()
-    val sleepTimerEndAtMillis by viewModel.sleepTimerEndAtMillis.collectAsState()
     val normalizeVolume by viewModel.normalizeVolume.collectAsState()
     val showBackgroundGrid by viewModel.showBackgroundGrid.collectAsState()
     val gridSpacingDp by viewModel.gridSpacingDp.collectAsState()
@@ -113,8 +106,6 @@ fun SettingsScreen(
     val castPreBuffer by viewModel.castPreBuffer.collectAsState()
     val timeZoneId by viewModel.timeZoneId.collectAsState()
     val defaultDestination by viewModel.defaultDestination.collectAsState()
-    val moodVocabulary by stationDao.observeTagsByType(com.staticradio.app.data.local.TagType.MOOD).collectAsState(initial = emptyList())
-    val styleVocabulary by stationDao.observeTagsByType(com.staticradio.app.data.local.TagType.STYLE).collectAsState(initial = emptyList())
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/zip")
@@ -135,10 +126,10 @@ fun SettingsScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(tr("Settings")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -162,33 +153,34 @@ fun SettingsScreen(
             ) {
                 Text(message.orEmpty(), style = MaterialTheme.typography.bodyMedium)
                 IconButton(onClick = viewModel::clearMessage) {
-                    Icon(Icons.Filled.Close, contentDescription = "Dismiss")
+                    Icon(Icons.Filled.Close, contentDescription = tr("Dismiss"))
                 }
             }
         }
 
         // ---- Appearance ----
-        SettingsCategory(title = "Appearance") {
+        SettingsCategory(title = tr("Appearance")) {
+            com.staticradio.app.i18n.LanguagePicker()
             // Switch enforces a 48dp minimum touch target by default, which pads
             // it well beyond its visual size and was the real source of the extra
             // gap between these two adjacent rows — suppressed just here.
             androidx.compose.runtime.CompositionLocalProvider(
                 androidx.compose.material3.LocalMinimumInteractiveComponentEnforcement provides false
             ) {
-                SettingsRow(label = "Dark mode") {
+                SettingsRow(label = tr("Dark mode")) {
                     Switch(
                         checked = themeMode == ThemeMode.DARK,
                         onCheckedChange = { viewModel.setThemeMode(if (it) ThemeMode.DARK else ThemeMode.LIGHT) }
                     )
                 }
-                SettingsRow(label = "Follow system") {
+                SettingsRow(label = tr("Follow system")) {
                     Switch(
                         checked = themeMode == ThemeMode.SYSTEM,
                         onCheckedChange = { if (it) viewModel.setThemeMode(ThemeMode.SYSTEM) }
                     )
                 }
             }
-            SettingsRow(label = "Accent") {
+            SettingsRow(label = tr("Accent")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AccentColor.entries.forEach { accent ->
                         ColorSwatch(
@@ -199,10 +191,10 @@ fun SettingsScreen(
                     }
                 }
             }
-            SettingsRow(label = "Station artwork shape") {
+            SettingsRow(label = tr("Station artwork shape")) {
                 ImageShapeDropdown(selected = imageShape, onSelect = viewModel::setImageShape)
             }
-            SettingsRow(label = "Show background grid") {
+            SettingsRow(label = tr("Show background grid")) {
                 Switch(
                     checked = showBackgroundGrid,
                     onCheckedChange = viewModel::setShowBackgroundGrid
@@ -210,9 +202,9 @@ fun SettingsScreen(
             }
             if (showBackgroundGrid) {
                 var gridControlsExpanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-                SettingsRow(label = "Adjust grid") {
+                SettingsRow(label = tr("Adjust grid")) {
                     OutlinedButton(onClick = { gridControlsExpanded = !gridControlsExpanded }) {
-                        Text(if (gridControlsExpanded) "Hide" else "Show")
+                        Text(if (gridControlsExpanded) tr("Hide") else tr("Show"))
                     }
                 }
                 if (gridControlsExpanded) {
@@ -230,33 +222,33 @@ fun SettingsScreen(
         }
 
         // ---- Playback ----
-        SettingsCategory(title = "Playback") {
-            SettingsRow(label = "Normalize volume") {
+        SettingsCategory(title = tr("Playback")) {
+            SettingsRow(label = tr("Normalize volume")) {
                 Switch(
                     checked = normalizeVolume,
                     onCheckedChange = viewModel::setNormalizeVolume
                 )
             }
             Text(
-                "Smooths out loud/quiet stations in real time by measuring the signal and slowly adjusting gain toward a consistent level — there's no loudness data in internet radio streams to read, so this listens and adapts instead.",
+                tr("Smooths out loud/quiet stations in real time by measuring the signal and slowly adjusting gain toward a consistent level — there's no loudness data in internet radio streams to read, so this listens and adapts instead."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            SettingsRow(label = "Stream buffer: ${bufferSeconds}s") {
+            SettingsRow(label = tr("Stream buffer: %ss", bufferSeconds)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OptionButton(label = "-", active = false, onClick = { viewModel.setBufferSeconds((bufferSeconds - 5).coerceAtLeast(5)) })
                     OptionButton(label = "+", active = false, onClick = { viewModel.setBufferSeconds((bufferSeconds + 5).coerceAtMost(120)) })
                 }
             }
             Text(
-                "A bigger buffer holds more audio ahead of playback, trading a slightly slower start for better resilience against network drops — same idea as Transistor's buffer setting. Takes effect next time a station starts playing.",
+                tr("A bigger buffer holds more audio ahead of playback, trading a slightly slower start for better resilience against network drops — same idea as Transistor's buffer setting. Takes effect next time a station starts playing."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         // ---- Cast ----
-        SettingsCategory(title = "Cast") {
+        SettingsCategory(title = tr("Cast")) {
             SettingsRow(label = "Chromecast") {
                 Switch(
                     checked = castEnabled,
@@ -264,26 +256,26 @@ fun SettingsScreen(
                 )
             }
             Text(
-                "Adds a cast button to the player bar for streaming to a Chromecast device on your network. Off by default — enabling this is the only thing in the app that touches Google Play Services.",
+                tr("Adds a cast button to the player bar for streaming to a Chromecast device on your network. Off by default — enabling this is the only thing in the app that touches Google Play Services."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            SettingsRow(label = "Pre-buffer for casting") {
+            SettingsRow(label = tr("Pre-buffer for casting")) {
                 Switch(
                     checked = castPreBuffer,
                     onCheckedChange = viewModel::setCastPreBuffer
                 )
             }
             Text(
-                "Warns: uses more data. Keeps a ready-made buffer of the next 3 stations (the ones 'Next' would play) and the next 3 random stations (the ones 'Shuffle' would play) — so casting to a Chromecast starts instantly instead of stalling ~15 seconds while the receiver fills up. Uses extra data: each upcoming station is fetched a second time in the background alongside whatever you're listening to.",
+                tr("Warns: uses more data. Keeps a ready-made buffer of the next 3 stations (the ones 'Next' would play) and the next 3 random stations (the ones 'Shuffle' would play) — so casting to a Chromecast starts instantly instead of stalling ~15 seconds while the receiver fills up. Uses extra data: each upcoming station is fetched a second time in the background alongside whatever you're listening to."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
         // ---- Region & time ----
-        SettingsCategory(title = "Region & time") {
-            SettingsRow(label = "Time zone") {
+        SettingsCategory(title = tr("Region & time")) {
+            SettingsRow(label = tr("Time zone")) {
                 TimeZonePicker(
                     selectedZoneId = timeZoneId,
                     onSelect = viewModel::setTimeZoneId
@@ -297,87 +289,55 @@ fun SettingsScreen(
         }
 
         // ---- Ordering ----
-        SettingsCategory(title = "Ordering") {
-            SettingsRow(label = "Reorder stations") {
-                OutlinedButton(onClick = onReorderStations) { Text("Open") }
+        SettingsCategory(title = tr("Ordering")) {
+            SettingsRow(label = tr("Reorder stations")) {
+                OutlinedButton(onClick = onReorderStations) { Text(tr("Open")) }
             }
             Text(
-                "Favourites stay pinned as their own top section — you can reorder within favourites, and within everything else below them.",
+                tr("Favourites stay pinned as their own top section — you can reorder within favourites, and within everything else below them."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            SettingsRow(label = "Reorder mixes") {
-                OutlinedButton(onClick = onReorderMixes) { Text("Open") }
-            }
         }
 
         // ---- Startup ----
-        SettingsCategory(title = "Startup") {
-            SettingsRow(label = "Open on") {
+        SettingsCategory(title = tr("Startup")) {
+            SettingsRow(label = tr("Open on")) {
                 DefaultDestinationDropdown(
                     selected = defaultDestination,
                     onSelect = viewModel::setDefaultDestination
                 )
             }
             Text(
-                "Which screen the app opens on: the station list, the station grid, the station map, or your saved mixes.",
+                tr("Which screen the app opens on: the station list, the station grid, or the station map."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        // ---- Sleep timer ----
-        SettingsCategory(title = "Sleep timer") {
-            SleepTimerControls(
-                endAtMillis = sleepTimerEndAtMillis,
-                onStart = viewModel::startSleepTimer,
-                onCancel = viewModel::cancelSleepTimer
-            )
-        }
-
-        // ---- Auto-add stations ----
-        SettingsCategory(title = "Auto-add stations") {
-            Text(
-                "Search the public radio directories by country and language and save the best stations automatically — once, or kept up to date weekly.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            SettingsRow(label = "Discover stations") {
-                OutlinedButton(onClick = onDiscover) { Text("Open") }
-            }
-        }
-
-        // ---- Vocabularies ----
-        SettingsCategory(title = "Vocabularies") {
-            SettingsRow(label = "${genreVocabulary.size} genre(s) defined") {
-                OutlinedButton(onClick = onManageGenres) { Text("Manage") }
-            }
-            SettingsRow(label = "${moodVocabulary.size} mood(s) defined") {
-                OutlinedButton(onClick = onManageMoods) { Text("Manage") }
-            }
-            SettingsRow(label = "${styleVocabulary.size} style(s) defined") {
-                OutlinedButton(onClick = onManageStyles) { Text("Manage") }
-            }
+        // ---- App updates ----
+        SettingsCategory(title = tr("App updates")) {
+            com.staticradio.app.update.UpdateSection()
         }
 
         // ---- Backup ----
-        SettingsCategory(title = "Backup") {
+        SettingsCategory(title = tr("Backup")) {
             Text(
-                "One backup, everything: all stations (every field — genre/mood/style, live broadcast hours, coordinates, description, language, popularity), all saved mixes with their tracklists, the full Genre/Mood/Style vocabularies, and any locally-uploaded images.",
+                tr("One backup, everything: all stations (live broadcast hours, coordinates, description, language, popularity), and any locally-uploaded images."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
                     val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
-                    exportLauncher.launch("static-backup_$timestamp.zip")
-                }) { Text("Export") }
+                    exportLauncher.launch("radionet-backup_$timestamp.zip")
+                }) { Text(tr("Export")) }
                 OutlinedButton(onClick = { importLauncher.launch(arrayOf("*/*")) }) {
-                    Text("Import")
+                    Text(tr("Import"))
                 }
             }
             Text(
-                "Imports from older STATIC backups (stations-only or mixes-only) still work — everything each of those files contains is restored.",
+                tr("Imports from older backups (stations-only) still work — everything each of those files contains is restored."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -388,7 +348,7 @@ fun SettingsScreen(
         })
 
         Text(
-            text = "Build ${BuildConfig.VERSION_NAME}",
+            text = tr("Build %s", BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -435,16 +395,16 @@ private fun GridCustomizationControls(
     onReset: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Grid spacing: ${spacing.toInt()}dp", style = MaterialTheme.typography.labelMedium)
+        Text(tr("Grid spacing: %sdp", spacing.toInt()), style = MaterialTheme.typography.labelMedium)
         Slider(value = spacing, onValueChange = onSpacingChange, valueRange = 12f..64f)
 
-        Text("Grid line width: ${"%.1f".format(lineWidth)}dp", style = MaterialTheme.typography.labelMedium)
+        Text(tr("Grid line width: %sdp", "%.1f".format(lineWidth)), style = MaterialTheme.typography.labelMedium)
         Slider(value = lineWidth, onValueChange = onLineWidthChange, valueRange = 0.5f..4f)
 
-        Text("Grid opacity: ${(opacity * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
+        Text(tr("Grid opacity: %s%%", (opacity * 100).toInt()), style = MaterialTheme.typography.labelMedium)
         Slider(value = opacity, onValueChange = onOpacityChange, valueRange = 0f..1f)
 
-        OutlinedButton(onClick = onReset) { Text("Reset to default") }
+        OutlinedButton(onClick = onReset) { Text(tr("Reset to default")) }
     }
 }
 
@@ -460,7 +420,7 @@ private fun KofiButton(onClick: () -> Unit) {
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text("Support me on Ko-fi", color = Color.White, style = MaterialTheme.typography.labelLarge)
+        Text(tr("Support me on Ko-fi"), color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -491,74 +451,6 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(if (selected) 14.dp else 16.dp)
     )
-}
-
-@Composable
-private fun SleepTimerControls(
-    endAtMillis: Long?,
-    onStart: (Long) -> Unit,
-    onCancel: () -> Unit
-) {
-    if (endAtMillis != null) {
-        var remainingMillis by remember(endAtMillis) { mutableLongStateOf(endAtMillis - System.currentTimeMillis()) }
-        LaunchedEffect(endAtMillis) {
-            while (remainingMillis > 0) {
-                delay(1000)
-                remainingMillis = endAtMillis - System.currentTimeMillis()
-            }
-        }
-        val clamped = remainingMillis.coerceAtLeast(0)
-        val minutes = TimeUnit.MILLISECONDS.toMinutes(clamped)
-        val seconds = TimeUnit.MILLISECONDS.toSeconds(clamped) % 60
-        SettingsRow(label = "Stops in %02d:%02d".format(minutes, seconds)) {
-            OutlinedButton(onClick = onCancel) { Text("Cancel") }
-        }
-    } else {
-        var hours by remember { mutableIntStateOf(0) }
-        var minutes by remember { mutableIntStateOf(30) }
-
-        SettingsRow(label = "Hours") {
-            Stepper(
-                value = hours,
-                onDecrement = { hours = (hours - 1).coerceAtLeast(0) },
-                onIncrement = {
-                    val next = hours + 1
-                    if (next * 60 + minutes <= MAX_SLEEP_TIMER_MINUTES) hours = next
-                }
-            )
-        }
-        SettingsRow(label = "Minutes") {
-            Stepper(
-                value = minutes,
-                onDecrement = { minutes = (minutes - 15).coerceAtLeast(0) },
-                onIncrement = {
-                    val next = minutes + 15
-                    if (hours * 60 + next <= MAX_SLEEP_TIMER_MINUTES) minutes = next
-                }
-            )
-        }
-        SettingsRow(label = "Playback stops automatically") {
-            val totalMinutes = hours * 60 + minutes
-            OutlinedButton(
-                enabled = totalMinutes > 0,
-                onClick = { onStart(TimeUnit.MINUTES.toMillis(totalMinutes.toLong())) }
-            ) { Text("Start") }
-        }
-    }
-}
-
-@Composable
-private fun Stepper(value: Int, onDecrement: () -> Unit, onIncrement: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        OptionButton(label = "-", active = false, onClick = onDecrement)
-        Text(
-            value.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.widthIn(min = 24.dp)
-        )
-        OptionButton(label = "+", active = false, onClick = onIncrement)
-    }
 }
 
 @Composable
@@ -611,10 +503,9 @@ private fun DefaultDestinationDropdown(
     var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val keyline = MaterialTheme.colorScheme.outline
     val labels = mapOf(
-        com.staticradio.app.data.settings.DefaultDestination.STATION_LIST to "Station list",
-        com.staticradio.app.data.settings.DefaultDestination.STATION_GRID to "Station grid",
-        com.staticradio.app.data.settings.DefaultDestination.STATION_MAP to "Station map",
-        com.staticradio.app.data.settings.DefaultDestination.MIXES to "Mixes"
+        com.staticradio.app.data.settings.DefaultDestination.STATION_LIST to tr("Station list"),
+        com.staticradio.app.data.settings.DefaultDestination.STATION_GRID to tr("Station grid"),
+        com.staticradio.app.data.settings.DefaultDestination.STATION_MAP to tr("Station map"),
     )
     Box {
         Row(
@@ -625,11 +516,11 @@ private fun DefaultDestinationDropdown(
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(labels[selected] ?: selected.name, style = MaterialTheme.typography.labelMedium)
+            Text(labels[selected] ?: tr("Station list"), style = MaterialTheme.typography.labelMedium)
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            com.staticradio.app.data.settings.DefaultDestination.entries.forEach { dest ->
+            com.staticradio.app.data.settings.DefaultDestination.entries.filter { it in labels }.forEach { dest ->
                 DropdownMenuItem(
                     text = { Text(labels[dest] ?: dest.name) },
                     onClick = { onSelect(dest); expanded = false }
@@ -671,7 +562,7 @@ private fun TimeZonePicker(selectedZoneId: String, onSelect: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                if (selectedZoneId.isBlank()) "Device default" else selectedZoneId,
+                if (selectedZoneId.isBlank()) tr("Device default") else selectedZoneId,
                 style = MaterialTheme.typography.labelMedium
             )
             Icon(Icons.Filled.ArrowDropDown, contentDescription = null, modifier = Modifier.padding(start = 4.dp))
@@ -682,13 +573,13 @@ private fun TimeZonePicker(selectedZoneId: String, onSelect: (String) -> Unit) {
                 containerColor = MaterialTheme.colorScheme.surface,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 textContentColor = MaterialTheme.colorScheme.onSurface,
-                title = { Text("Time zone") },
+                title = { Text(tr("Time zone")) },
                 text = {
                     Column {
                         androidx.compose.material3.OutlinedTextField(
                             value = query,
                             onValueChange = { query = it },
-                            placeholder = { Text("Search time zones", style = MaterialTheme.typography.labelMedium) },
+                            placeholder = { Text(tr("Search time zones"), style = MaterialTheme.typography.labelMedium) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                         )
@@ -725,7 +616,7 @@ private fun TimeZonePicker(selectedZoneId: String, onSelect: (String) -> Unit) {
                     }
                 },
                 confirmButton = {
-                    androidx.compose.material3.TextButton(onClick = { expanded = false }) { Text("Cancel") }
+                    androidx.compose.material3.TextButton(onClick = { expanded = false }) { Text(tr("Cancel")) }
                 }
             )
         }

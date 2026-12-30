@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.addstation
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,16 +42,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.staticradio.app.data.local.StationDao
 import com.staticradio.app.data.local.TagType
 import com.staticradio.app.data.remote.RadioBrowserStation
+import com.staticradio.app.data.settings.SettingsRepository
+import com.staticradio.app.ui.discover.DiscoverContent
 import com.staticradio.app.ui.common.CountryCodeField
-import com.staticradio.app.ui.common.GenreVocabularyField
 import com.staticradio.app.ui.common.LocalPlayerBarBottomInset
-import com.staticradio.app.ui.common.TagPickerField
 import com.staticradio.app.ui.home.StationArt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddStationScreen(
     stationDao: StationDao,
+    settingsRepository: SettingsRepository,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -65,10 +67,10 @@ fun AddStationScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Add Station") },
+                title = { Text(tr("Add stations")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -83,18 +85,24 @@ fun AddStationScreen(
                 Tab(
                     selected = mode == AddStationMode.SEARCH,
                     onClick = { viewModel.setMode(AddStationMode.SEARCH) },
-                    text = { Text("Search") }
+                    text = { Text(tr("Search")) }
                 )
                 Tab(
                     selected = mode == AddStationMode.MANUAL,
                     onClick = { viewModel.setMode(AddStationMode.MANUAL) },
-                    text = { Text("Manual URL") }
+                    text = { Text(tr("Manual URL")) }
+                )
+                Tab(
+                    selected = mode == AddStationMode.AUTO,
+                    onClick = { viewModel.setMode(AddStationMode.AUTO) },
+                    text = { Text(tr("Auto-add")) }
                 )
             }
 
             when (mode) {
                 AddStationMode.MANUAL -> ManualEntryForm(viewModel, stationDao)
                 AddStationMode.SEARCH -> SearchForm(viewModel)
+                AddStationMode.AUTO -> DiscoverContent(settingsRepository, stationDao)
             }
         }
     }
@@ -121,7 +129,7 @@ private fun ManualEntryForm(viewModel: AddStationViewModel, stationDao: StationD
         OutlinedTextField(
             value = streamUrl,
             onValueChange = viewModel::setStreamUrl,
-            label = { Text("Stream URL *") },
+            label = { Text(tr("Stream URL *")) },
             placeholder = { Text("https://...") },
             isError = error != null,
             supportingText = error?.let { { Text(it) } },
@@ -130,36 +138,16 @@ private fun ManualEntryForm(viewModel: AddStationViewModel, stationDao: StationD
         OutlinedTextField(
             value = name,
             onValueChange = viewModel::setName,
-            label = { Text("Name (optional)") },
+            label = { Text(tr("Name (optional)")) },
             modifier = Modifier.fillMaxWidth()
-        )
-        GenreVocabularyField(
-            stationDao = stationDao,
-            value = genre,
-            onValueChange = viewModel::setGenre,
-            label = "Genre (optional)"
         )
         CountryCodeField(
             value = country,
             onValueChange = viewModel::setCountry,
-            label = "Country (optional)"
-        )
-        TagPickerField(
-            stationDao = stationDao,
-            tagType = TagType.MOOD,
-            value = mood,
-            onValueChange = viewModel::setMood,
-            label = "Mood (optional)"
-        )
-        TagPickerField(
-            stationDao = stationDao,
-            tagType = TagType.STYLE,
-            value = style,
-            onValueChange = viewModel::setStyle,
-            label = "Style (optional)"
+            label = tr("Country (optional)")
         )
         Button(onClick = viewModel::saveManualStation, modifier = Modifier.fillMaxWidth()) {
-            Text("Add Station")
+            Text(tr("Add Station"))
         }
     }
 }
@@ -190,21 +178,21 @@ private fun SearchForm(viewModel: AddStationViewModel) {
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::setQuery,
-                label = { Text("Search by name") },
+                label = { Text(tr("Search by name")) },
                 modifier = Modifier.weight(1f)
             )
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-            Button(onClick = viewModel::search) { Text("Search") }
+            Button(onClick = viewModel::search) { Text(tr("Search")) }
         }
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             OutlinedTextField(
                 value = tagQuery,
                 onValueChange = viewModel::setTagQuery,
-                label = { Text("Search by genre tag") },
+                label = { Text(tr("Search by genre tag")) },
                 modifier = Modifier.weight(1f)
             )
             androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
-            Button(onClick = viewModel::searchByTag) { Text("Search") }
+            Button(onClick = viewModel::searchByTag) { Text(tr("Search")) }
         }
 
         if (error != null) {
@@ -257,6 +245,6 @@ private fun SearchResultRow(result: RadioBrowserStation, onAdd: () -> Unit) {
                 )
             }
         }
-        TextButton(onClick = onAdd) { Text("Add") }
+        TextButton(onClick = onAdd) { Text(tr("Add")) }
     }
 }

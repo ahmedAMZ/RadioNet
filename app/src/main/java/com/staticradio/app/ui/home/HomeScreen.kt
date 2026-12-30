@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.home
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,7 +62,6 @@ fun HomeScreen(
     onEditStation: (StationListItem) -> Unit,
     onAddStation: () -> Unit,
     onMapClick: () -> Unit,
-    onMixesClick: () -> Unit,
     onSettingsClick: () -> Unit,
     nowPlayingStationId: String? = null,
     isPlaying: Boolean = false,
@@ -86,7 +86,7 @@ fun HomeScreen(
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
             containerColor = MaterialTheme.colorScheme.surface,
-            title = { Text("Delete station?") },
+            title = { Text(tr("Delete station?")) },
             text = { Text("\"${item.station.name}\" will be removed and won't be re-added by Auto-add stations.") },
             confirmButton = {
                 TextButton(onClick = {
@@ -96,9 +96,9 @@ fun HomeScreen(
                             stationDao, app.settingsRepository, item.station.id
                         )
                     }
-                }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                }) { Text(tr("Delete"), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text(tr("Cancel")) } }
         )
     }
 
@@ -168,7 +168,6 @@ fun HomeScreen(
             onListClick = { viewModel.setViewMode(StationViewMode.LIST) },
             onGridClick = { viewModel.setViewMode(StationViewMode.GRID) },
             onMapClick = onMapClick,
-            onMixesClick = onMixesClick,
             onFilterClick = { showFilterDialog = true },
             filterActive = filterActive,
             onSearchClick = {
@@ -184,7 +183,7 @@ fun HomeScreen(
             NameSearchBar(
                 query = nameSearch,
                 onQueryChange = viewModel::setNameSearch,
-                placeholder = "Search stations by name"
+                placeholder = tr("Search stations by name")
             )
         }
 
@@ -196,7 +195,7 @@ fun HomeScreen(
 
         if (stations.isEmpty() && !filterActive) {
             EmptyStateMessage(
-                title = "No stations yet",
+                title = tr("No stations yet"),
                 body = "Tap the + button above to add one — paste a stream URL directly, or search Radio Browser for stations to import.",
                 modifier = Modifier.fillMaxSize().then(gridBackgroundModifier)
             )
@@ -295,68 +294,41 @@ fun StationFilterDialog(
         containerColor = MaterialTheme.colorScheme.surface,
         titleContentColor = MaterialTheme.colorScheme.onSurface,
         textContentColor = MaterialTheme.colorScheme.onSurface,
-        title = { Text("Filter") },
+        title = { Text(tr("Filter")) },
         text = {
             Column {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search filters", style = MaterialTheme.typography.labelMedium) },
+                    placeholder = { Text(tr("Search filters"), style = MaterialTheme.typography.labelMedium) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                 )
-                FilterSection(title = "Favourites") {
-                    Chip(label = "★ Favourites", active = filter.favoritesOnly, onClick = onFavoritesClick)
+                FilterSection(title = tr("Favourites")) {
+                    Chip(label = tr("★ Favourites"), active = filter.favoritesOnly, onClick = onFavoritesClick)
                 }
-                FilterSection(title = "Genre") {
-                    val visible = genres.filter(matches)
-                    if (visible.isEmpty()) {
-                        Text("No genres yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    visible.forEach { genre ->
-                        Chip(label = genre, active = genre == filter.genre, onClick = { onGenreClick(genre) })
-                    }
-                }
-                FilterSection(title = "Country") {
+                FilterSection(title = tr("Country")) {
                     val visible = countryCodes.filter(matches)
                     if (visible.isEmpty()) {
-                        Text("No countries yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("No countries yet"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     visible.forEach { code ->
                         Chip(label = code, active = code == filter.countryCode, onClick = { onCountryClick(code) })
                     }
                 }
-                FilterSection(title = "Language") {
+                FilterSection(title = tr("Language")) {
                     val visible = languages.filter(matches)
                     if (visible.isEmpty()) {
-                        Text("No languages yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("No languages yet"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     visible.forEach { lang ->
                         Chip(label = lang, active = lang == filter.language, onClick = { onLanguageClick(lang) })
                     }
                 }
-                FilterSection(title = "Mood") {
-                    val visible = moods.filter(matches)
-                    if (visible.isEmpty()) {
-                        Text("No moods yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    visible.forEach { mood ->
-                        Chip(label = mood, active = mood == filter.mood, onClick = { onMoodClick(mood) })
-                    }
-                }
-                FilterSection(title = "Style") {
-                    val visible = styles.filter(matches)
-                    if (visible.isEmpty()) {
-                        Text("No styles yet", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    visible.forEach { style ->
-                        Chip(label = style, active = style == filter.style, onClick = { onStyleClick(style) })
-                    }
-                }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Done") }
+            TextButton(onClick = onDismiss) { Text(tr("Done")) }
         }
     )
 }

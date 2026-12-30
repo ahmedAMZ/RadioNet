@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.common
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -37,12 +38,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.staticradio.app.ui.home.StationViewMode
 
-enum class TopBarMode { HOME, MAP, MIXES }
+enum class TopBarMode { HOME, MAP }
 
 /**
  * Shared header — same visual row on Home and Map (Map reuses the whole thing
- * instead of a standalone back button), pared down to Back/Filter/Add/Settings
- * on the Mixes screen.
+ * instead of a standalone back button).
  */
 @Composable
 fun AppTopBar(
@@ -51,7 +51,6 @@ fun AppTopBar(
     onListClick: () -> Unit,
     onGridClick: () -> Unit,
     onMapClick: () -> Unit,
-    onMixesClick: () -> Unit,
     onFilterClick: () -> Unit,
     filterActive: Boolean,
     onSearchClick: (() -> Unit)? = null,
@@ -77,7 +76,7 @@ fun AppTopBar(
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Static Radio",
+                    "RadioNet",
                     style = MaterialTheme.typography.headlineMedium.copy(fontSize = MaterialTheme.typography.headlineMedium.fontSize * 0.75f)
                 )
                 if (subtitle != null) {
@@ -87,6 +86,12 @@ fun AppTopBar(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+                Spacer(Modifier.weight(1f))
+                SleepTimerButton()
+                Spacer(Modifier.width(8.dp))
+                TopBarIconButton(active = false, onClick = onSettingsClick) { tint ->
+                    Icon(Icons.Filled.Settings, contentDescription = tr("Settings"), tint = tint)
                 }
             }
 
@@ -100,20 +105,18 @@ fun AppTopBar(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (onBackClick != null) {
                         TopBarIconButton(active = false, onClick = onBackClick) { tint ->
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = tint)
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"), tint = tint)
                         }
                         Spacer(Modifier.width(8.dp))
                     }
-                    if (mode != TopBarMode.MIXES) {
-                        ViewModeSegment(
-                            mode = mode,
-                            activeViewMode = activeViewMode,
-                            onListClick = onListClick,
-                            onGridClick = onGridClick,
-                            onMapClick = onMapClick
-                        )
-                        Spacer(Modifier.width(8.dp))
-                    }
+                    ViewModeSegment(
+                        mode = mode,
+                        activeViewMode = activeViewMode,
+                        onListClick = onListClick,
+                        onGridClick = onGridClick,
+                        onMapClick = onMapClick
+                    )
+                    Spacer(Modifier.width(8.dp))
                     if (onSearchClick != null) {
                         // Filter + Search share one segmented group, divided by
                         // a vertical keyline — same construction as the
@@ -126,32 +129,21 @@ fun AppTopBar(
                                 .border(1.0.dp, keyline, RoundedCornerShape(10.dp))
                         ) {
                             SegmentHalf(active = filterActive, onClick = onFilterClick) { tint ->
-                                Icon(Icons.Filled.FilterList, contentDescription = "Filter", tint = tint)
+                                Icon(Icons.Filled.FilterList, contentDescription = tr("Filter"), tint = tint)
                             }
                             SegmentDivider(keyline)
                             SegmentHalf(active = searchActive, onClick = onSearchClick) { tint ->
-                                Icon(Icons.Filled.Search, contentDescription = "Search", tint = tint)
+                                Icon(Icons.Filled.Search, contentDescription = tr("Search"), tint = tint)
                             }
                         }
                     } else {
                         TopBarIconButton(active = filterActive, onClick = onFilterClick) { tint ->
-                            Icon(Icons.Filled.FilterList, contentDescription = "Filter", tint = tint)
-                        }
-                    }
-                    if (mode != TopBarMode.MIXES) {
-                        Spacer(Modifier.width(8.dp))
-                        TopBarIconButton(active = mode == TopBarMode.MIXES, onClick = onMixesClick) { tint ->
-                            CassetteIcon(tint = tint)
+                            Icon(Icons.Filled.FilterList, contentDescription = tr("Filter"), tint = tint)
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TopBarIconButton(active = true, onClick = onAddClick) { tint ->
-                        Icon(Icons.Filled.Add, contentDescription = "Add station", tint = tint)
-                    }
-                    TopBarIconButton(active = false, onClick = onSettingsClick) { tint ->
-                        Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = tint)
-                    }
+                TopBarIconButton(active = true, onClick = onAddClick) { tint ->
+                    Icon(Icons.Filled.Add, contentDescription = tr("Add station"), tint = tint)
                 }
             }
         }
@@ -177,21 +169,21 @@ private fun ViewModeSegment(
         SegmentHalf(
             active = activeViewMode == StationViewMode.LIST,
             onClick = onListClick
-        ) { tint -> Icon(Icons.Filled.Menu, contentDescription = "List view", tint = tint) }
+        ) { tint -> Icon(Icons.Filled.Menu, contentDescription = tr("List view"), tint = tint) }
 
         SegmentDivider(keyline)
 
         SegmentHalf(
             active = activeViewMode == StationViewMode.GRID,
             onClick = onGridClick
-        ) { tint -> Icon(Icons.Filled.GridView, contentDescription = "Grid view", tint = tint) }
+        ) { tint -> Icon(Icons.Filled.GridView, contentDescription = tr("Grid view"), tint = tint) }
 
         SegmentDivider(keyline)
 
         SegmentHalf(
             active = mode == TopBarMode.MAP,
             onClick = onMapClick
-        ) { tint -> Icon(Icons.Filled.Map, contentDescription = "Map", tint = tint) }
+        ) { tint -> Icon(Icons.Filled.Map, contentDescription = tr("Map"), tint = tint) }
     }
 }
 

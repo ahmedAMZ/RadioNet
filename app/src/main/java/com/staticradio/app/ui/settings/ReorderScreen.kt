@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.settings
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -41,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
- * Reorder UI shared by stations and mixes. Deliberately up/down arrow rows
+ * Reorder UI for stations. Deliberately up/down arrow rows
  * rather than a drag-and-drop surface: the same mechanic works inside both
  * sections, survives configuration changes trivially, and never risks
  * dragging a favourite out of its pinned top block. Favourites are their own
@@ -58,30 +59,25 @@ fun ReorderScreen(
 ) {
     val items: List<Any> = when (kind) {
         ReorderKind.STATIONS -> viewModel.stationReorderList.collectAsState().value
-        ReorderKind.MIXES -> viewModel.mixReorderList.collectAsState().value
     }
     // Both reorder item types expose id/title/isFavorite, so the row UI works
     // on duck-typed accessors — avoids two near-identical composables.
     val idOf: (Any) -> String = { when (it) {
         is SettingsViewModel.StationReorderItem -> it.id
-        is SettingsViewModel.MixReorderItem -> it.id
         else -> ""
     } }
     val titleOf: (Any) -> String = { when (it) {
         is SettingsViewModel.StationReorderItem -> it.title
-        is SettingsViewModel.MixReorderItem -> it.title
         else -> ""
     } }
     val favOf: (Any) -> Boolean = { when (it) {
         is SettingsViewModel.StationReorderItem -> it.isFavorite
-        is SettingsViewModel.MixReorderItem -> it.isFavorite
         else -> false
     } }
 
     LaunchedEffect(kind) {
         when (kind) {
             ReorderKind.STATIONS -> viewModel.loadStationOrder()
-            ReorderKind.MIXES -> viewModel.loadMixOrder()
         }
     }
 
@@ -92,10 +88,10 @@ fun ReorderScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
-                title = { Text(if (kind == ReorderKind.STATIONS) "Reorder stations" else "Reorder mixes") },
+                title = { Text(tr("Reorder stations")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -111,7 +107,7 @@ fun ReorderScreen(
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        if (kind == ReorderKind.STATIONS) "No stations yet" else "No mixes yet",
+                        tr("No stations yet"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -135,7 +131,7 @@ fun ReorderScreen(
                 if (anyFavourites) {
                     item(key = "header_favourites") {
                         ReorderSectionHeader(
-                            text = "Favourites",
+                            text = tr("Favourites"),
                             modifier = Modifier.padding(top = 12.dp)
                         )
                     }
@@ -149,7 +145,7 @@ fun ReorderScreen(
                         // First non-favourite row: emit the section banner
                         // just above it.
                         ReorderSectionHeader(
-                            text = if (anyFavourites) "Everything else" else "Stations",
+                            text = if (anyFavourites) tr("Everything else") else tr("Stations"),
                             modifier = Modifier.padding(top = 12.dp)
                         )
                     }
@@ -159,14 +155,8 @@ fun ReorderScreen(
                         isFavorite = inFavourites,
                         canMoveUp = !firstInSection,
                         canMoveDown = !lastInSection,
-                        onMoveUp = {
-                            if (kind == ReorderKind.STATIONS) viewModel.moveStation(index, index - 1)
-                            else viewModel.moveMix(index, index - 1)
-                        },
-                        onMoveDown = {
-                            if (kind == ReorderKind.STATIONS) viewModel.moveStation(index, index + 1)
-                            else viewModel.moveMix(index, index + 1)
-                        }
+                        onMoveUp = { viewModel.moveStation(index, index - 1) },
+                        onMoveDown = { viewModel.moveStation(index, index + 1) }
                     )
                 }
             }
@@ -184,16 +174,15 @@ fun ReorderScreen(
                 onClick = {
                     when (kind) {
                         ReorderKind.STATIONS -> viewModel.saveStationOrder()
-                        ReorderKind.MIXES -> viewModel.saveMixOrder()
                     }
                 },
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 16.dp)
-            ) { Text("Save order") }
+            ) { Text(tr("Save order")) }
         }
     }
 }
 
-enum class ReorderKind { STATIONS, MIXES }
+enum class ReorderKind { STATIONS }
 
 @Composable
 private fun ReorderSectionHeader(text: String, modifier: Modifier = Modifier) {
@@ -237,7 +226,7 @@ private fun ReorderRow(
         IconButton(onClick = onMoveUp, enabled = canMoveUp, modifier = Modifier.size(36.dp)) {
             Icon(
                 Icons.Filled.KeyboardArrowUp,
-                contentDescription = "Move up",
+                contentDescription = tr("Move up"),
                 tint = if (canMoveUp) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
             )
@@ -245,7 +234,7 @@ private fun ReorderRow(
         IconButton(onClick = onMoveDown, enabled = canMoveDown, modifier = Modifier.size(36.dp)) {
             Icon(
                 Icons.Filled.KeyboardArrowDown,
-                contentDescription = "Move down",
+                contentDescription = tr("Move down"),
                 tint = if (canMoveDown) MaterialTheme.colorScheme.onSurface
                 else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
             )

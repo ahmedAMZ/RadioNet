@@ -31,23 +31,18 @@ import com.staticradio.app.data.settings.ImageShape
 import com.staticradio.app.data.toResolved
 import com.staticradio.app.ui.addstation.AddStationScreen
 import com.staticradio.app.ui.common.LocalPlayerBarBottomInset
-import com.staticradio.app.ui.discover.DiscoverScreen
 import com.staticradio.app.ui.common.PlayerBarReservedHeight
 import com.staticradio.app.ui.editstation.EditStationScreen
 import com.staticradio.app.ui.home.HomeScreen
 import com.staticradio.app.ui.home.HomeViewModel
 import com.staticradio.app.ui.home.StationViewMode
 import com.staticradio.app.ui.map.MapScreen
-import com.staticradio.app.ui.mixes.MixFormScreen
-import com.staticradio.app.ui.mixes.MixesScreen
 import com.staticradio.app.ui.player.PersistentPlayerBar
 import com.staticradio.app.ui.player.PlayerViewModel
-import com.staticradio.app.ui.settings.GenreVocabularyScreen
 import com.staticradio.app.ui.settings.ReorderKind
 import com.staticradio.app.ui.settings.ReorderScreen
 import com.staticradio.app.ui.settings.SettingsScreen
 import com.staticradio.app.ui.settings.SettingsViewModel
-import com.staticradio.app.ui.settings.TagVocabularyScreen
 import com.staticradio.app.ui.theme.toComposeShape
 
 private sealed class Destination(val route: String) {
@@ -58,18 +53,8 @@ private sealed class Destination(val route: String) {
     data object EditStation : Destination("edit_station/{stationId}") {
         fun createRoute(stationId: String) = "edit_station/$stationId"
     }
-    data object GenreVocabulary : Destination("genre_vocabulary")
-    data object MoodVocabulary : Destination("mood_vocabulary")
-    data object StyleVocabulary : Destination("style_vocabulary")
     data object PickLocation : Destination("pick_location")
-    data object Mixes : Destination("mixes")
-    data object AddMix : Destination("add_mix")
-    data object EditMix : Destination("edit_mix/{mixId}") {
-        fun createRoute(mixId: String) = "edit_mix/$mixId"
-    }
     data object ReorderStations : Destination("reorder_stations")
-    data object ReorderMixes : Destination("reorder_mixes")
-    data object Discover : Destination("discover")
 }
 
 /**
@@ -78,18 +63,9 @@ private sealed class Destination(val route: String) {
  * destinations with their own back affordance, not tabs.
  */
 @Composable
-fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
+fun StaticApp(stationDao: StationDao) {
     val navController = rememberNavController()
     val app = LocalContext.current.applicationContext as StaticRadioApp
-    val mixDao = app.database.mixDao()
-
-    var pendingSharedMixUrl by remember { mutableStateOf(sharedMixUrl) }
-    LaunchedEffect(sharedMixUrl) {
-        if (sharedMixUrl != null) {
-            pendingSharedMixUrl = sharedMixUrl
-            navController.navigate(Destination.AddMix.route)
-        }
-    }
 
     // One shared MediaController connection for the whole app lifetime — see
     // RadioController's own note on why this shouldn't be reconnected per-screen.
@@ -134,11 +110,9 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
             when (defaultDestination) {
                 // STATION_LIST / STATION_GRID are Home's own view modes —
                 // HomeScreen applies them directly (see initialViewMode).
-                // Map and Mixes are separate pushed destinations.
+                // Map is a separate pushed destination.
                 com.staticradio.app.data.settings.DefaultDestination.STATION_MAP ->
                     navController.navigate(Destination.Map.route)
-                com.staticradio.app.data.settings.DefaultDestination.MIXES ->
-                    navController.navigate(Destination.Mixes.route)
                 else -> {}
             }
         }
@@ -173,7 +147,6 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
                             onEditStation = { item -> navController.navigate(Destination.EditStation.createRoute(item.station.id)) },
                             onAddStation = { navController.navigate(Destination.AddStation.route) },
                             onMapClick = { navController.navigate(Destination.Map.route) },
-                            onMixesClick = { navController.navigate(Destination.Mixes.route) },
                             onSettingsClick = { navController.navigate(Destination.Settings.route) },
                             nowPlayingStationId = barState.stationId,
                             isPlaying = barState.isPlaying,
@@ -215,7 +188,6 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
                                 homeViewModel.setViewMode(StationViewMode.GRID)
                                 navController.popBackStack()
                             },
-                            onMixesClick = { navController.navigate(Destination.Mixes.route) },
                             onAddClick = { navController.navigate(Destination.AddStation.route) },
                             onSettingsClick = { navController.navigate(Destination.Settings.route) }
                         )
@@ -224,54 +196,17 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
                         SettingsScreen(
                             settingsRepository = app.settingsRepository,
                             stationDao = stationDao,
-                            mixDao = mixDao,
+                            mixDao = app.database.mixDao(),
                             radioController = app.radioController,
                             playbackRepository = app.playbackRepository,
-                            onManageGenres = { navController.navigate(Destination.GenreVocabulary.route) },
-                            onManageMoods = { navController.navigate(Destination.MoodVocabulary.route) },
-                            onManageStyles = { navController.navigate(Destination.StyleVocabulary.route) },
                             onReorderStations = { navController.navigate(Destination.ReorderStations.route) },
-                            onReorderMixes = { navController.navigate(Destination.ReorderMixes.route) },
-                            onDiscover = { navController.navigate(Destination.Discover.route) },
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-                    composable(Destination.Discover.route) {
-                        DiscoverScreen(
-                            settingsRepository = app.settingsRepository,
-                            stationDao = stationDao,
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-                    composable(Destination.GenreVocabulary.route) {
-                        GenreVocabularyScreen(
-                            settingsRepository = app.settingsRepository,
-                            stationDao = stationDao,
-                            mixDao = mixDao,
-                            radioController = app.radioController,
-                            playbackRepository = app.playbackRepository,
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-                    composable(Destination.MoodVocabulary.route) {
-                        TagVocabularyScreen(
-                            stationDao = stationDao,
-                            tagType = com.staticradio.app.data.local.TagType.MOOD,
-                            title = "Mood",
-                            onBack = { navController.popBackStack() }
-                        )
-                    }
-                    composable(Destination.StyleVocabulary.route) {
-                        TagVocabularyScreen(
-                            stationDao = stationDao,
-                            tagType = com.staticradio.app.data.local.TagType.STYLE,
-                            title = "Style",
                             onBack = { navController.popBackStack() }
                         )
                     }
                     composable(Destination.AddStation.route) {
                         AddStationScreen(
                             stationDao = stationDao,
+                            settingsRepository = app.settingsRepository,
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -295,42 +230,6 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
                             )
                         }
                     }
-                    composable(Destination.Mixes.route) {
-                        MixesScreen(
-                            mixDao = mixDao,
-                            onEditMix = { mixId -> navController.navigate(Destination.EditMix.createRoute(mixId)) },
-                            onAddMix = { navController.navigate(Destination.AddMix.route) },
-                            onSettingsClick = { navController.navigate(Destination.Settings.route) },
-                            onBack = { navController.popBackStack() },
-                            showBackgroundGrid = showBackgroundGrid,
-                            gridSpacing = gridSpacingDp.dp,
-                            gridLineWidth = gridLineWidthDp.dp,
-                            gridOpacity = gridOpacity
-                        )
-                    }
-                    composable(Destination.AddMix.route) {
-                        MixFormScreen(
-                            mixId = null,
-                            mixDao = mixDao,
-                            stationDao = stationDao,
-                            prefillUrl = pendingSharedMixUrl,
-                            onBack = { pendingSharedMixUrl = null; navController.popBackStack() }
-                        )
-                    }
-                    composable(
-                        route = Destination.EditMix.route,
-                        arguments = listOf(navArgument("mixId") { type = NavType.StringType })
-                    ) { backStackEntry ->
-                        val mixId = backStackEntry.arguments?.getString("mixId")
-                        if (mixId != null) {
-                            MixFormScreen(
-                                mixId = mixId,
-                                mixDao = mixDao,
-                                stationDao = stationDao,
-                                onBack = { navController.popBackStack() }
-                            )
-                        }
-                    }
                     composable(Destination.PickLocation.route) {
                         MapScreen(
                             stationDao = stationDao,
@@ -350,19 +249,7 @@ fun StaticApp(stationDao: StationDao, sharedMixUrl: String? = null) {
                             onBack = { navController.popBackStack() },
                             viewModel = viewModel(
                                 factory = SettingsViewModel.Factory(
-                                    app.settingsRepository, stationDao, mixDao,
-                                    app.radioController, app.playbackRepository
-                                )
-                            )
-                        )
-                    }
-                    composable(Destination.ReorderMixes.route) {
-                        ReorderScreen(
-                            kind = ReorderKind.MIXES,
-                            onBack = { navController.popBackStack() },
-                            viewModel = viewModel(
-                                factory = SettingsViewModel.Factory(
-                                    app.settingsRepository, stationDao, mixDao,
+                                    app.settingsRepository, stationDao, app.database.mixDao(),
                                     app.radioController, app.playbackRepository
                                 )
                             )

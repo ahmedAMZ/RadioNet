@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.map
 
+import com.staticradio.app.i18n.tr
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -130,7 +131,6 @@ fun MapScreen(
     onBack: (() -> Unit)? = null,
     onListClick: () -> Unit = {},
     onGridClick: () -> Unit = {},
-    onMixesClick: () -> Unit = {},
     onAddClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     homeViewModel: HomeViewModel? = null
@@ -222,7 +222,6 @@ fun MapScreen(
                 onListClick = onListClick,
                 onGridClick = onGridClick,
                 onMapClick = {},
-                onMixesClick = onMixesClick,
                 onFilterClick = { showFilterDialog = true },
                 filterActive = filterActive,
                 onSearchClick = if (homeViewModel != null) {
@@ -239,7 +238,7 @@ fun MapScreen(
                 com.staticradio.app.ui.common.NameSearchBar(
                     query = nameSearch,
                     onQueryChange = homeViewModel::setNameSearch,
-                    placeholder = "Search stations by name"
+                    placeholder = tr("Search stations by name")
                 )
             }
         }
@@ -333,7 +332,7 @@ fun MapScreen(
             ) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = tr("Back"),
                     tint = androidx.compose.ui.graphics.Color(0xFF17171A)
                 )
             }

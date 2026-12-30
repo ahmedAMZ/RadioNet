@@ -1055,7 +1055,7 @@ class RadioPlaybackService : MediaLibraryService() {
             params: LibraryParams?
         ): ListenableFuture<LibraryResult<MediaItem>> {
             val rootMetadata = MediaMetadata.Builder()
-                .setTitle("STATIC")
+                .setTitle("RadioNet")
                 .setIsBrowsable(true)
                 .setIsPlayable(false)
                 .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)

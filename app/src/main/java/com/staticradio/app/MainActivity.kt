@@ -1,7 +1,6 @@
 package com.staticradio.app
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -13,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalView
 import androidx.core.content.ContextCompat
@@ -35,11 +33,6 @@ class MainActivity : FragmentActivity() {
     private val requestNotificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* no-op either way — playback works without it, just no visible notification */ }
 
-    // Holds a URL shared in from SoundCloud/Mixcloud's own share sheet (see
-    // extractSharedUrl below). A plain Compose State so onNewIntent's update
-    // (app already running, singleTop launch mode) triggers recomposition.
-    private val sharedMixUrl = mutableStateOf<String?>(null)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -49,7 +42,6 @@ class MainActivity : FragmentActivity() {
             requestNotificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
 
-        sharedMixUrl.value = extractSharedUrl(intent)
 
         val app = application as StaticRadioApp
         val stationDao = app.database.stationDao()
@@ -69,21 +61,8 @@ class MainActivity : FragmentActivity() {
                     insetsController.isAppearanceLightStatusBars = !darkTheme
                     insetsController.isAppearanceLightNavigationBars = !darkTheme
                 }
-                StaticApp(stationDao = stationDao, sharedMixUrl = sharedMixUrl.value)
+                com.staticradio.app.i18n.Localized { StaticApp(stationDao = stationDao) }
             }
         }
     }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        sharedMixUrl.value = extractSharedUrl(intent)
-    }
-}
-
-/** SoundCloud/Mixcloud's share sheet sends ACTION_SEND text/plain, usually just the link or "title + link". */
-private fun extractSharedUrl(intent: Intent): String? {
-    if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return null
-    val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
-    return Regex("""https?://\S+""").find(text)?.value
 }

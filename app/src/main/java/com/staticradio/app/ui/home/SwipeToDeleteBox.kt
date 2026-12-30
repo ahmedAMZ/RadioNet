@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.home
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,7 +52,7 @@ fun SwipeToDeleteBox(
             ) {
                 Icon(
                     Icons.Default.Delete,
-                    contentDescription = "Delete",
+                    contentDescription = tr("Delete"),
                     tint = MaterialTheme.colorScheme.onError
                 )
             }

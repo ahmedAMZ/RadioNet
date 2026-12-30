@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.common
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
@@ -76,7 +77,7 @@ fun NameSearchBar(
             IconButton(onClick = { onQueryChange("") }) {
                 Icon(
                     Icons.Filled.Close,
-                    contentDescription = "Clear search",
+                    contentDescription = tr("Clear search"),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "STATIC"
+rootProject.name = "RadioNet"
 include(":app")

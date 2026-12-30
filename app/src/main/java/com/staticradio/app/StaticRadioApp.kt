@@ -16,4 +16,9 @@ class StaticRadioApp : Application() {
     val playbackRepository: PlaybackRepository by lazy { PlaybackRepository.getInstance() }
     val radioController: RadioController by lazy { RadioController(this) }
     val settingsRepository: SettingsRepository by lazy { SettingsRepository(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        com.staticradio.app.i18n.AppLanguage.init(this)
+    }
 }

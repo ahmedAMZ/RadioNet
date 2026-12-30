@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.discover
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -16,12 +17,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,13 +29,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,12 +52,11 @@ import com.staticradio.app.ui.common.LocalPlayerBarBottomInset
 import java.text.DateFormat
 import java.util.Date
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun DiscoverScreen(
+fun DiscoverContent(
     settingsRepository: SettingsRepository,
     stationDao: StationDao,
-    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current.applicationContext
@@ -82,7 +77,7 @@ fun DiscoverScreen(
 
     if (pickingCountries) {
         MultiSelectDialog(
-            title = "Countries",
+            title = tr("Countries"),
             options = KnownCountries.all.map { (code, name) -> code to name },
             initiallySelected = config.countryCodes.toSet(),
             onConfirm = { viewModel.setCountries(it); pickingCountries = false },
@@ -91,7 +86,7 @@ fun DiscoverScreen(
     }
     if (pickingLanguages) {
         MultiSelectDialog(
-            title = "Languages",
+            title = tr("Languages"),
             options = KnownLanguages.all.map { it to it },
             initiallySelected = config.languages.toSet(),
             onConfirm = { viewModel.setLanguages(it); pickingLanguages = false },
@@ -99,166 +94,150 @@ fun DiscoverScreen(
         )
     }
 
-    Scaffold(
-        modifier = modifier,
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text("Auto-add stations") },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
-            )
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 18.dp)
+            .padding(top = 14.dp)
+            .padding(bottom = 24.dp + LocalPlayerBarBottomInset.current),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            tr("Pick countries and/or languages and RadioNet searches the public radio directories, then saves the most popular working stations for you — already grouped by country and language (use the Filter button on the home screen)."),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SectionLabel(tr("Countries"))
+        ChipsOrHint(
+            items = config.countryCodes.map { it to (KnownCountries.nameForCode(it) ?: it) },
+            emptyHint = tr("Any country"),
+            onRemove = { code -> viewModel.setCountries(config.countryCodes - code) }
+        )
+        OutlinedButton(onClick = { pickingCountries = true }) { Text(tr("Choose countries")) }
+
+        SectionLabel(tr("Languages"))
+        ChipsOrHint(
+            items = config.languages.map { it to it },
+            emptyHint = tr("Any language"),
+            onRemove = { lang -> viewModel.setLanguages(config.languages - lang) }
+        )
+        OutlinedButton(onClick = { pickingLanguages = true }) { Text(tr("Choose languages")) }
+
+        val combos = maxOf(config.countryCodes.size, 1) * maxOf(config.languages.size, 1)
+        Text(
+            tr("Each country × language pair is searched separately (max 60 pairs per run)."),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SectionLabel(tr("Stations per search: %s", config.limitPerCombo))
+        Slider(
+            value = config.limitPerCombo.toFloat(),
+            onValueChange = { viewModel.setLimit(it.toInt()) },
+            valueRange = 10f..300f,
+            steps = 28
+        )
+        Text(
+            if (config.isEmpty) "Up to ${config.limitPerCombo} stations per search"
+            else "Up to ${config.limitPerCombo * combos} stations this run (before duplicates are skipped)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        SectionLabel(tr("Minimum bitrate"))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(0 to tr("Any"), 64 to "64k+", 96 to "96k+", 128 to "128k+").forEach { (value, label) ->
+                FilterChip(
+                    selected = config.minBitrate == value,
+                    onClick = { viewModel.setMinBitrate(value) },
+                    label = { Text(label) }
+                )
+            }
         }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .padding(innerPadding)
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp)
-                .padding(bottom = 24.dp + LocalPlayerBarBottomInset.current),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                "Pick countries and/or languages and STATIC searches the public radio directories, then saves the most popular working stations for you — already grouped by country and language (use the Filter button on the home screen).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
 
-            SectionLabel("Countries")
-            ChipsOrHint(
-                items = config.countryCodes.map { it to (KnownCountries.nameForCode(it) ?: it) },
-                emptyHint = "Any country",
-                onRemove = { code -> viewModel.setCountries(config.countryCodes - code) }
-            )
-            OutlinedButton(onClick = { pickingCountries = true }) { Text("Choose countries") }
+        SectionLabel(tr("Sources"))
+        SwitchRow("Radio Browser (recommended)", config.useRadioBrowser, viewModel::setUseRadioBrowser)
+        SwitchRow("Radio Garden (country only, no language filter)", config.useRadioGarden, viewModel::setUseRadioGarden)
 
-            SectionLabel("Languages")
-            ChipsOrHint(
-                items = config.languages.map { it to it },
-                emptyHint = "Any language",
-                onRemove = { lang -> viewModel.setLanguages(config.languages - lang) }
-            )
-            OutlinedButton(onClick = { pickingLanguages = true }) { Text("Choose languages") }
+        Button(
+            onClick = { viewModel.runNow() },
+            enabled = !running,
+            modifier = Modifier.fillMaxWidth()
+        ) { Text(if (running) tr("Searching…") else tr("Find & add stations now")) }
 
-            val combos = maxOf(config.countryCodes.size, 1) * maxOf(config.languages.size, 1)
-            Text(
-                "Each country × language pair is searched separately (max 60 pairs per run).",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            SectionLabel("Stations per search: ${config.limitPerCombo}")
-            Slider(
-                value = config.limitPerCombo.toFloat(),
-                onValueChange = { viewModel.setLimit(it.toInt()) },
-                valueRange = 10f..300f,
-                steps = 28
-            )
-            Text(
-                if (config.isEmpty) "Up to ${config.limitPerCombo} stations per search"
-                else "Up to ${config.limitPerCombo * combos} stations this run (before duplicates are skipped)",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            SectionLabel("Minimum bitrate")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(0 to "Any", 64 to "64k+", 96 to "96k+", 128 to "128k+").forEach { (value, label) ->
-                    FilterChip(
-                        selected = config.minBitrate == value,
-                        onClick = { viewModel.setMinBitrate(value) },
-                        label = { Text(label) }
-                    )
-                }
-            }
-
-            SectionLabel("Sources")
-            SwitchRow("Radio Browser (recommended)", config.useRadioBrowser, viewModel::setUseRadioBrowser)
-            SwitchRow("Radio Garden (country only, no language filter)", config.useRadioGarden, viewModel::setUseRadioGarden)
-
-            Button(
-                onClick = { viewModel.runNow() },
-                enabled = !running,
+        if (running) {
+            val p = progress
+            LinearProgressIndicator(
+                progress = { if (p == null || p.totalSteps == 0) 0f else p.step.toFloat() / p.totalSteps },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text(if (running) "Searching…" else "Find & add stations now") }
-
-            if (running) {
-                val p = progress
-                LinearProgressIndicator(
-                    progress = { if (p == null || p.totalSteps == 0) 0f else p.step.toFloat() / p.totalSteps },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    if (p == null) "Starting…" else "${p.label} — ${p.addedSoFar} added",
-                    style = MaterialTheme.typography.labelMedium
-                )
-                TextButton(onClick = viewModel::cancel) { Text("Stop") }
-            }
-
-            error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-            result?.let { r ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        "Added ${r.added} new station(s), skipped ${r.duplicatesSkipped} already saved.",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (r.addedByCountry.isNotEmpty()) {
-                        Text(
-                            r.addedByCountry.entries.joinToString("  ·  ") { (code, n) ->
-                                "${KnownCountries.nameForCode(code) ?: code}: $n"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (r.failedRequests > 0) {
-                        Text(
-                            "${r.failedRequests} search(es) failed — run again later for the rest.",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            if (blockedCount > 0) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "$blockedCount deleted station(s) won't be added again",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = viewModel::clearBlocklist) { Text("Reset") }
-                }
-            }
-
-            Spacer(Modifier.height(6.dp))
-            SectionLabel("Automatic updates")
-            SwitchRow("Check weekly for new stations", autoEnabled, viewModel::setAutoEnabled)
+            )
             Text(
-                "Runs in the background about once a week (on a network connection, battery not low) with the choices above, and only adds stations that aren't saved yet.",
+                if (p == null) tr("Starting…") else "${p.label} — ${p.addedSoFar} added",
+                style = MaterialTheme.typography.labelMedium
+            )
+            TextButton(onClick = viewModel::cancel) { Text(tr("Stop")) }
+        }
+
+        error?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+        }
+        result?.let { r ->
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    tr("Added %s new station(s), skipped %s already saved.", r.added, r.duplicatesSkipped),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (r.addedByCountry.isNotEmpty()) {
+                    Text(
+                        r.addedByCountry.entries.joinToString("  ·  ") { (code, n) ->
+                            "${KnownCountries.nameForCode(code) ?: code}: $n"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (r.failedRequests > 0) {
+                    Text(
+                        "${r.failedRequests} search(es) failed — run again later for the rest.",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+
+        if (blockedCount > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "$blockedCount deleted station(s) won't be added again",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(onClick = viewModel::clearBlocklist) { Text(tr("Reset")) }
+            }
+        }
+
+        Spacer(Modifier.height(6.dp))
+        SectionLabel(tr("Automatic updates"))
+        SwitchRow("Check weekly for new stations", autoEnabled, viewModel::setAutoEnabled)
+        Text(
+            tr("Runs in the background about once a week (on a network connection, battery not low) with the choices above, and only adds stations that aren't saved yet."),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        if (lastRun.first > 0L) {
+            Text(
+                "Last run: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastRun.first))} — ${lastRun.second} added",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (lastRun.first > 0L) {
-                Text(
-                    "Last run: ${DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(lastRun.first))} — ${lastRun.second} added",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
         }
     }
 }
@@ -328,7 +307,7 @@ private fun MultiSelectDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text("Search") },
+                    placeholder = { Text(tr("Search")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                 )
@@ -354,8 +333,8 @@ private fun MultiSelectDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(options.map { it.first }.filter { it in selected }) }) { Text("Done") }
+            TextButton(onClick = { onConfirm(options.map { it.first }.filter { it in selected }) }) { Text(tr("Done")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } }
     )
 }

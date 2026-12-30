@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.settings
 
+import com.staticradio.app.i18n.tr
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -108,11 +109,8 @@ class SettingsViewModel(
     private val _stationReorderList = MutableStateFlow<List<StationReorderItem>>(emptyList())
     val stationReorderList: StateFlow<List<StationReorderItem>> = _stationReorderList
 
-    private val _mixReorderList = MutableStateFlow<List<MixReorderItem>>(emptyList())
-    val mixReorderList: StateFlow<List<MixReorderItem>> = _mixReorderList
 
     data class StationReorderItem(val id: String, val title: String, val isFavorite: Boolean)
-    data class MixReorderItem(val id: String, val title: String, val isFavorite: Boolean)
 
     fun loadStationOrder() {
         viewModelScope.launch {
@@ -129,23 +127,8 @@ class SettingsViewModel(
         }
     }
 
-    fun loadMixOrder() {
-        viewModelScope.launch {
-            val savedOrder = settingsRepository.mixOrder.first()
-            _mixReorderList.value = mixDao.getAllMixesOnce()
-                .map { MixReorderItem(it.id, it.fullTitle ?: it.url, it.isFavorite) }
-                .let { applySavedOrder(it, savedOrder) { item: MixReorderItem -> item.id } }
-                .sortedByDescending { it.isFavorite }
-        }
-    }
-
     fun moveStation(fromIndex: Int, toIndex: Int) {
         _stationReorderList.value = _stationReorderList.value.toMutableList()
-            .apply { add(toIndex, removeAt(fromIndex)) }
-    }
-
-    fun moveMix(fromIndex: Int, toIndex: Int) {
-        _mixReorderList.value = _mixReorderList.value.toMutableList()
             .apply { add(toIndex, removeAt(fromIndex)) }
     }
 
@@ -158,15 +141,7 @@ class SettingsViewModel(
         viewModelScope.launch {
             val items = _stationReorderList.value
             settingsRepository.setStationOrder(items.map { it.id })
-            _importExportMessage.value = "Station order saved"
-        }
-    }
-
-    fun saveMixOrder() {
-        viewModelScope.launch {
-            val items = _mixReorderList.value
-            settingsRepository.setMixOrder(items.map { it.id })
-            _importExportMessage.value = "Mix order saved"
+            _importExportMessage.value = tr("Station order saved")
         }
     }
 
@@ -192,9 +167,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             _importExportMessage.value = try {
                 fullBackupManager.export(contentResolver, uri)
-                "Backup exported successfully"
+                tr("Backup exported successfully")
             } catch (e: Exception) {
-                "Export failed"
+                tr("Export failed")
             }
         }
     }
@@ -203,9 +178,9 @@ class SettingsViewModel(
         viewModelScope.launch {
             _importExportMessage.value = try {
                 val result = fullBackupManager.import(context, uri)
-                "Imported ${result.stations} station(s) and ${result.mixes} mix(es)"
+                tr("Imported %s station(s)", result.stations)
             } catch (e: Exception) {
-                "Import failed — check the file is a STATIC backup zip"
+                tr("Import failed — check the file is a RadioNet backup zip")
             }
         }
     }

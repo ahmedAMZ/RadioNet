@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.addstation
 
+import com.staticradio.app.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -16,7 +17,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-enum class AddStationMode { SEARCH, MANUAL }
+enum class AddStationMode { SEARCH, MANUAL, AUTO }
 
 /**
  * Both entry paths from PROJECT_CONTEXT.md's original scope: paste a stream
@@ -77,7 +78,7 @@ class AddStationViewModel(
     fun saveManualStation() {
         val url = _streamUrl.value.trim()
         if (url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
-            _manualError.value = "Enter a valid stream URL (must start with http:// or https://)"
+            _manualError.value = tr("Enter a valid stream URL (must start with http:// or https://)")
             return
         }
         viewModelScope.launch {
@@ -116,7 +117,7 @@ class AddStationViewModel(
             try {
                 _searchResults.value = radioBrowserApi.searchStations(q)
             } catch (e: Exception) {
-                _searchError.value = "Search failed — check your connection."
+                _searchError.value = tr("Search failed — check your connection.")
                 _searchResults.value = emptyList()
             } finally {
                 _isSearching.value = false
@@ -133,7 +134,7 @@ class AddStationViewModel(
             try {
                 _searchResults.value = radioBrowserApi.searchStationsByTag(tag)
             } catch (e: Exception) {
-                _searchError.value = "Search failed — check your connection."
+                _searchError.value = tr("Search failed — check your connection.")
                 _searchResults.value = emptyList()
             } finally {
                 _isSearching.value = false

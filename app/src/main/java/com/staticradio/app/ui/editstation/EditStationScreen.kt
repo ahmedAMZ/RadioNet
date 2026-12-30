@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.editstation
 
+import com.staticradio.app.i18n.tr
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -47,10 +48,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.staticradio.app.data.local.StationDao
 import com.staticradio.app.data.local.TagType
 import com.staticradio.app.ui.common.CountryCodeField
-import com.staticradio.app.ui.common.GenreVocabularyField
 import com.staticradio.app.ui.common.LanguageField
 import com.staticradio.app.ui.common.LocalPlayerBarBottomInset
-import com.staticradio.app.ui.common.TagPickerField
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -104,16 +103,16 @@ fun EditStationScreen(
             containerColor = MaterialTheme.colorScheme.surface,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             textContentColor = MaterialTheme.colorScheme.onSurface,
-            title = { Text("Delete station?") },
-            text = { Text("This removes it from your library. This can't be undone.") },
+            title = { Text(tr("Delete station?")) },
+            text = { Text(tr("This removes it from your library. This can't be undone.")) },
             confirmButton = {
                 TextButton(onClick = {
                     showDeleteConfirm = false
                     viewModel.delete()
-                }) { Text("Delete") }
+                }) { Text(tr("Delete")) }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { showDeleteConfirm = false }) { Text(tr("Cancel")) }
             }
         )
     }
@@ -122,15 +121,15 @@ fun EditStationScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text("Edit Station") },
+                title = { Text(tr("Edit Station")) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
                 actions = {
                     IconButton(onClick = { showDeleteConfirm = true }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete station")
+                        Icon(Icons.Filled.Delete, contentDescription = tr("Delete station"))
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
@@ -180,7 +179,7 @@ fun EditStationScreen(
             OutlinedTextField(
                 value = streamUrl,
                 onValueChange = viewModel::setStreamUrl,
-                label = { Text("Stream URL *") },
+                label = { Text(tr("Stream URL *")) },
                 isError = error != null,
                 supportingText = error?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth()
@@ -191,59 +190,36 @@ fun EditStationScreen(
             Button(
                 onClick = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("Upload Image") }
+            ) { Text(tr("Upload Image")) }
 
             CountryCodeField(
                 value = country,
                 onValueChange = viewModel::setCountry,
-                label = "Country"
+                label = tr("Country")
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 SourcedField(latitude, viewModel::setLatitude, "Latitude", modifier = Modifier.weight(1f))
                 SourcedField(longitude, viewModel::setLongitude, "Longitude", modifier = Modifier.weight(1f))
             }
-            Button(onClick = onPickLocation, modifier = Modifier.fillMaxWidth()) { Text("Pick on Map") }
+            Button(onClick = onPickLocation, modifier = Modifier.fillMaxWidth()) { Text(tr("Pick on Map")) }
 
             if (clickCountSnapshot != null) {
                 ReadOnlyField(
-                    label = "Click count",
+                    label = tr("Click count"),
                     value = "$clickCountSnapshot${popularityTier?.let { " · $it" }.orEmpty()}"
                 )
             } else {
                 PopularityPicker(selected = popularityTier, onSelect = viewModel::setManualPopularityTier)
             }
 
-            GenreVocabularyField(
-                stationDao = stationDao,
-                value = genre,
-                onValueChange = viewModel::setGenre,
-                label = "Genre",
-                supportingText = "Genres played — multiple allowed"
-            )
-            TagPickerField(
-                stationDao = stationDao,
-                tagType = TagType.MOOD,
-                value = mood,
-                onValueChange = viewModel::setMood,
-                label = "Mood",
-                supportingText = "What setting you might want to play the radio in"
-            )
-            TagPickerField(
-                stationDao = stationDao,
-                tagType = TagType.STYLE,
-                value = style,
-                onValueChange = viewModel::setStyle,
-                label = "Style",
-                supportingText = "What type of stream this is, e.g. DJ set, radio show, talk show"
-            )
             SourcedField(bitrate, viewModel::setBitrate, "Bitrate (kbps)")
             SourcedField(description, viewModel::setDescription, "Description")
             SourcedField(websiteUrl, viewModel::setWebsiteUrl, "Website URL")
             LanguageField(
                 value = language,
                 onValueChange = viewModel::setLanguage,
-                label = "Language"
+                label = tr("Language")
             )
 
             Row(
@@ -251,7 +227,7 @@ fun EditStationScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Favourite")
+                Text(tr("Favourite"))
                 Switch(checked = isFavorite, onCheckedChange = viewModel::setIsFavorite)
             }
 
@@ -260,7 +236,7 @@ fun EditStationScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Live 24/7")
+                Text(tr("Live 24/7"))
                 Switch(checked = is24x7, onCheckedChange = viewModel::setIs24x7)
             }
             if (!is24x7) {
@@ -268,7 +244,7 @@ fun EditStationScreen(
                     OutlinedTextField(
                         value = liveTimesFrom,
                         onValueChange = viewModel::setLiveTimesFrom,
-                        label = { Text("Live from") },
+                        label = { Text(tr("Live from")) },
                         placeholder = { Text("23:59 (24h)") },
                         isError = liveTimeError != null,
                         modifier = Modifier.weight(1f)
@@ -276,7 +252,7 @@ fun EditStationScreen(
                     OutlinedTextField(
                         value = liveTimesTo,
                         onValueChange = viewModel::setLiveTimesTo,
-                        label = { Text("Live to") },
+                        label = { Text(tr("Live to")) },
                         placeholder = { Text("23:59 (24h)") },
                         isError = liveTimeError != null,
                         modifier = Modifier.weight(1f)
@@ -301,7 +277,7 @@ fun EditStationScreen(
             }
 
             Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
-                Text("Save")
+                Text(tr("Save"))
             }
         }
     }
@@ -343,9 +319,9 @@ private val POPULARITY_EMOJIS = listOf("❄️", "🧊", "😐", "🔥", "🌋")
 @Composable
 private fun PopularityPicker(selected: String?, onSelect: (String) -> Unit) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        Text("Popularity", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("Popularity"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(
-            "No click count from Radio Browser for this station — pick a tier yourself",
+            tr("No click count from Radio Browser for this station — pick a tier yourself"),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

@@ -25,6 +25,12 @@ android {
         targetSdk = 34
         versionCode = 9
         versionName = "1.6.0"
+
+        // "owner/repo" whose GitHub Releases feed the in-app updater. GitHub
+        // Actions sets it automatically; for local builds set updateRepo in gradle.properties.
+        val updateRepo = System.getenv("GITHUB_REPOSITORY")
+            ?: (project.findProperty("updateRepo") as String?).orEmpty()
+        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
     signingConfigs {

@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.player
 
+import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.*
@@ -222,7 +223,7 @@ fun PersistentPlayerBar(
                 }
 
                 IconButton(onClick = onRandom, modifier = Modifier.size(44.dp)) {
-                    Icon(Icons.Filled.Shuffle, contentDescription = "Random station", tint = onAccent)
+                    Icon(Icons.Filled.Shuffle, contentDescription = tr("Random station"), tint = onAccent)
                 }
 
                 Spacer(modifier = Modifier.width((-6).dp))
@@ -233,7 +234,7 @@ fun PersistentPlayerBar(
                     } else {
                         Icon(
                             imageVector = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = if (state.isPlaying) "Pause" else "Play",
+                            contentDescription = if (state.isPlaying) tr("Pause") else tr("Play"),
                             tint = onAccent
                         )
                     }

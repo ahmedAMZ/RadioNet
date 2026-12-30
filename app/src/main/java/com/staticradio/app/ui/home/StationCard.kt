@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.home
 
+import com.staticradio.app.i18n.tr
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -278,7 +279,7 @@ fun StationListRow(
                         StatusDot(online = isOnline)
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = if (isOnline) "ONLINE" else "OFFLINE",
+                            text = if (isOnline) tr("ONLINE") else tr("OFFLINE"),
                             style = MaterialTheme.typography.labelSmall,
                             color = if (isOnline) MaterialTheme.colorScheme.onSurfaceVariant
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
@@ -297,7 +298,7 @@ fun StationListRow(
                 ) {
                     Icon(
                         Icons.Filled.Language,
-                        contentDescription = "Station homepage",
+                        contentDescription = tr("Station homepage"),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

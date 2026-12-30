@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.editstation
 
+import com.staticradio.app.i18n.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -137,7 +138,7 @@ class EditStationViewModel(
     fun save() {
         val url = _streamUrl.value.trim()
         if (url.isEmpty() || !(url.startsWith("http://") || url.startsWith("https://"))) {
-            _error.value = "Enter a valid stream URL (must start with http:// or https://)"
+            _error.value = tr("Enter a valid stream URL (must start with http:// or https://)")
             return
         }
         val bitrateText = _bitrate.value.trim()
@@ -163,11 +164,11 @@ class EditStationViewModel(
         val timeRegex = Regex("""^([01]\d|2[0-3]):([0-5]\d)$""")
         if (!_is24x7.value) {
             if (liveFromText.isNotEmpty() && !timeRegex.matches(liveFromText)) {
-                _liveTimeError.value = "Live from time must be 24h HH:mm (e.g. 23:59)"
+                _liveTimeError.value = tr("Live from time must be 24h HH:mm (e.g. 23:59)")
                 return
             }
             if (liveToText.isNotEmpty() && !timeRegex.matches(liveToText)) {
-                _liveTimeError.value = "Live to time must be 24h HH:mm (e.g. 23:59)"
+                _liveTimeError.value = tr("Live to time must be 24h HH:mm (e.g. 23:59)")
                 return
             }
         }
