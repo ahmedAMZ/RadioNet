@@ -23,8 +23,8 @@ android {
         applicationId = "com.staticradio.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.6.0"
+        versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 9
+        versionName = System.getenv("VERSION_NAME") ?: "1.6.0"
 
         // "owner/repo" whose GitHub Releases feed the in-app updater. GitHub
         // Actions sets it automatically; for local builds set updateRepo in gradle.properties.
