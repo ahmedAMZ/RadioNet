@@ -1,5 +1,6 @@
 package com.radionet.app.ui.common
 
+import com.radionet.app.i18n.AppLanguage
 import java.util.Locale
 
 /** ISO 3166-1 alpha-2 country codes, resolved via the platform's own locale
@@ -10,6 +11,12 @@ object KnownCountries {
             .map { code -> code to Locale("", code).getDisplayCountry(Locale.ENGLISH) }
             .filter { it.second.isNotBlank() }
             .sortedBy { it.second }
+    }
+
+    /** Full country name in the app's language; the stored value if it isn't a known code. */
+    fun displayName(code: String): String {
+        val locale = if (AppLanguage.isArabic) Locale("ar") else Locale.ENGLISH
+        return Locale("", code).getDisplayCountry(locale).ifBlank { code }
     }
 
     fun nameForCode(code: String): String? =

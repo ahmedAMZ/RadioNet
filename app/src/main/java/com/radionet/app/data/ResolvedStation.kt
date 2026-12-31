@@ -36,7 +36,8 @@ data class ResolvedStation(
     val style: String?,
     val liveTimesFrom: String?,
     val liveTimesTo: String?,
-    val is24x7: Boolean
+    val is24x7: Boolean,
+    val dateAdded: Long = 0
 )
 
 fun StationEntity.toResolved(tags: List<TagEntity> = emptyList()): ResolvedStation = ResolvedStation(
@@ -60,7 +61,8 @@ fun StationEntity.toResolved(tags: List<TagEntity> = emptyList()): ResolvedStati
     style = style,
     liveTimesFrom = liveTimesFrom,
     liveTimesTo = liveTimesTo,
-    is24x7 = is24x7
+    is24x7 = is24x7,
+    dateAdded = dateAddedEpochMillis
 )
 
 fun StationWithTags.toResolved(): ResolvedStation = station.toResolved(tags)

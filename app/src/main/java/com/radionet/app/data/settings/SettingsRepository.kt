@@ -17,6 +17,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+/** How the home list is ordered; CUSTOM is the order set on the reorder screen. */
+enum class StationSort { CUSTOM, NAME, DATE_ADDED }
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class AccentColor { REBAR, SIGNAL_BLUE, HAZARD_LIME, MATERIAL_YOU }
 enum class ImageShape { CIRCLE, SQUARE, ROUNDED }
@@ -40,6 +43,7 @@ class SettingsRepository(private val context: Context) {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val ACCENT_COLOR = stringPreferencesKey("accent_color")
         val IMAGE_SHAPE = stringPreferencesKey("image_shape")
+        val STATION_SORT = androidx.datastore.preferences.core.stringPreferencesKey("station_sort")
         val NORMALIZE_VOLUME = booleanPreferencesKey("normalize_volume")
         val SHOW_BACKGROUND_GRID = booleanPreferencesKey("show_background_grid")
         val GRID_SPACING_DP = floatPreferencesKey("grid_spacing_dp")
@@ -99,6 +103,14 @@ class SettingsRepository(private val context: Context) {
                 }
             }
         }
+    }
+
+    val stationSort: Flow<StationSort> = context.settingsDataStore.data.map { prefs ->
+        prefs[Keys.STATION_SORT]?.let { runCatching { StationSort.valueOf(it) }.getOrNull() } ?: StationSort.CUSTOM
+    }
+
+    suspend fun setStationSort(sort: StationSort) {
+        context.settingsDataStore.edit { it[Keys.STATION_SORT] = sort.name }
     }
 
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->

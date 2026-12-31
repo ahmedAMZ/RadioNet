@@ -1,5 +1,15 @@
 package com.radionet.app.ui.home
 
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.Icons
+import androidx.compose.material3.Icon
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import com.radionet.app.data.settings.StationSort
+import com.radionet.app.ui.common.KnownCountries
 import com.radionet.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,6 +107,7 @@ fun HomeScreen(
     val filter by viewModel.filter.collectAsState()
     val genres by viewModel.genres.collectAsState()
     val countryCodes by viewModel.countryCodes.collectAsState()
+    val sort by viewModel.sort.collectAsState()
     val languages by viewModel.languages.collectAsState()
     val moods by viewModel.moods.collectAsState()
     val styles by viewModel.styles.collectAsState()
@@ -119,7 +130,9 @@ fun HomeScreen(
             onMoodClick = viewModel::toggleMoodFilter,
             onStyleClick = viewModel::toggleStyleFilter,
             onFavoritesClick = viewModel::toggleFavoritesOnly,
-            onDismiss = { showFilterDialog = false }
+            onDismiss = { showFilterDialog = false },
+            sort = sort,
+            onSortClick = viewModel::setSort
         )
     }
 
@@ -229,13 +242,69 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 gridItems(stations, key = { it.station.id }) { item ->
-                    StationGridTile(
-                        item = item,
-                        imageShape = gridImageShape,
-                        onClick = { onStationClick(item) },
-                        onLongClick = { onEditStation(item) },
-                        isLive = isPlaying && item.station.id == nowPlayingStationId
-                    )
+                    // Long-press opens the actions menu for this tile.
+                    var menuOpen by remember { mutableStateOf(false) }
+                    var confirmDelete by remember { mutableStateOf(false) }
+                    Box {
+                        StationGridTile(
+                            item = item,
+                            imageShape = gridImageShape,
+                            onClick = { onStationClick(item) },
+                            onLongClick = { menuOpen = true },
+                            isLive = isPlaying && item.station.id == nowPlayingStationId
+                        )
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(
+                                text = { Text(tr(if (item.station.isFavorite) "Remove from favourites" else "Add to favourites")) },
+                                leadingIcon = {
+                                    Icon(
+                                        if (item.station.isFavorite) Icons.Default.FavoriteBorder else Icons.Default.Favorite,
+                                        contentDescription = null
+                                    )
+                                },
+                                onClick = {
+                                    menuOpen = false
+                                    scope.launch { app.database.stationDao().toggleFavorite(item.station.id) }
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(tr("Edit Station")) },
+                                leadingIcon = { Icon(Icons.Default.Edit, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    onEditStation(item)
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text(tr("Delete station")) },
+                                leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                                onClick = {
+                                    menuOpen = false
+                                    confirmDelete = true
+                                }
+                            )
+                        }
+                    }
+                    if (confirmDelete) {
+                        AlertDialog(
+                            onDismissRequest = { confirmDelete = false },
+                            title = { Text(tr("Delete station?")) },
+                            text = { Text(item.station.name) },
+                            confirmButton = {
+                                TextButton(onClick = {
+                                    confirmDelete = false
+                                    scope.launch {
+                                        com.radionet.app.data.discovery.StationDeleter.deleteAndBlock(
+                                            stationDao, app.settingsRepository, item.station.id
+                                        )
+                                    }
+                                }) { Text(tr("Delete")) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -279,7 +348,9 @@ fun StationFilterDialog(
     onMoodClick: (String) -> Unit,
     onStyleClick: (String) -> Unit,
     onFavoritesClick: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    sort: StationSort? = null,
+    onSortClick: (StationSort) -> Unit = {}
 ) {
     // Text search across every chip label — with a large vocabulary the
     // flat chip rows became unscannable, so filter them as the user types.
@@ -302,16 +373,31 @@ fun StationFilterDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
                 )
+                // Only where there is a list to order (not on the map).
+                if (sort != null) {
+                    FilterSection(title = tr("Sort by")) {
+                        listOf(
+                            StationSort.CUSTOM to tr("My order"),
+                            StationSort.NAME to tr("Name"),
+                            StationSort.DATE_ADDED to tr("Date added")
+                        ).forEach { (value, label) ->
+                            Chip(label = label, active = value == sort, onClick = { onSortClick(value) })
+                        }
+                    }
+                }
                 FilterSection(title = tr("Favourites")) {
                     Chip(label = tr("★ Favourites"), active = filter.favoritesOnly, onClick = onFavoritesClick)
                 }
                 FilterSection(title = tr("Country")) {
-                    val visible = countryCodes.filter(matches)
+                    val visible = countryCodes
+                        .map { it to KnownCountries.displayName(it) }
+                        .filter { (code, name) -> matches(name) || matches(code) }
+                        .sortedBy { it.second }
                     if (visible.isEmpty()) {
                         Text(tr("No countries yet"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    visible.forEach { code ->
-                        Chip(label = code, active = code == filter.countryCode, onClick = { onCountryClick(code) })
+                    visible.forEach { (code, name) ->
+                        Chip(label = name, active = code == filter.countryCode, onClick = { onCountryClick(code) })
                     }
                 }
                 FilterSection(title = tr("Language")) {

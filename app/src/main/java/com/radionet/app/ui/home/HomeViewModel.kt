@@ -1,5 +1,7 @@
 package com.radionet.app.ui.home
 
+import kotlinx.coroutines.launch
+import com.radionet.app.data.settings.StationSort
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -44,6 +46,14 @@ class HomeViewModel(
     private val savedOrder = settingsRepository?.stationOrder
         ?: kotlinx.coroutines.flow.MutableStateFlow(emptyList())
 
+    val sort: StateFlow<StationSort> = (settingsRepository?.stationSort
+        ?: kotlinx.coroutines.flow.flowOf(StationSort.CUSTOM))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, StationSort.CUSTOM)
+
+    fun setSort(sort: StationSort) {
+        viewModelScope.launch { settingsRepository?.setStationSort(sort) }
+    }
+
     // Free-text search over the station NAME (top bar magnifier) — separate
     // from the Filter dialog, which filters by attributes. Substring,
     // case-insensitive; blank means no search.
@@ -78,8 +88,8 @@ class HomeViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val stations: StateFlow<List<StationListItem>> = combine(
-        allStations, _filter, savedOrder, _nameSearch
-    ) { stations, filter, order, search ->
+        allStations, _filter, savedOrder, _nameSearch, sort
+    ) { stations, filter, order, search, sort ->
         stations
             .filter { filter.genre == null || filter.genre in it.genres }
             .filter { filter.countryCode == null || it.countryCode == filter.countryCode }
@@ -95,11 +105,16 @@ class HomeViewModel(
             // anything not in the saved list.
             .let { list ->
                 val rank = order.withIndex().associate { (i, id) -> id to i }
+                val favouritesFirst = compareByDescending<ResolvedStation> { it.isFavorite }
                 list.sortedWith(
-                    compareByDescending<ResolvedStation> { it.isFavorite }
-                        .thenBy { rank[it.id] ?: Int.MAX_VALUE }
-                        .thenBy { if (it.isFavorite) it.name.lowercase() else "" }
-                        .thenByDescending { it.id } // stable-ish fallback for unsaved ties
+                    when (sort) {
+                        StationSort.NAME -> favouritesFirst.thenBy { it.name.trim().lowercase() }
+                        StationSort.DATE_ADDED -> favouritesFirst.thenByDescending { it.dateAdded }
+                        StationSort.CUSTOM -> favouritesFirst
+                            .thenBy { rank[it.id] ?: Int.MAX_VALUE }
+                            .thenBy { if (it.isFavorite) it.name.lowercase() else "" }
+                            .thenByDescending { it.id } // stable-ish fallback for unsaved ties
+                    }
                 )
             }
             .map { StationListItem(it) }

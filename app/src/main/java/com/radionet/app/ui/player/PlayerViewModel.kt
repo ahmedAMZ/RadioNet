@@ -1,5 +1,6 @@
 package com.radionet.app.ui.player
 
+import com.radionet.app.ui.common.KnownCountries
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.runtime.collectAsState
@@ -205,7 +206,7 @@ fun PersistentPlayerBar(
                         )
                     }
                     val metadataLine = listOfNotNull(
-                        station.countryCode,
+                        station.countryCode?.let(KnownCountries::displayName),
                         station.genres.joinToString("/").ifEmpty { null },
                         station.bitrate?.let { "${it}kbps" }
                     ).joinToString(" - ")

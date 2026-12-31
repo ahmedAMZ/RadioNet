@@ -52,7 +52,7 @@ fun DeletedStationsList(settingsRepository: SettingsRepository, stationDao: Stat
                 Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
                     Text(
-                        station.countryCodeOverride ?: station.countryCodeSource.orEmpty(),
+                        (station.countryCodeOverride ?: station.countryCodeSource)?.let(com.radionet.app.ui.common.KnownCountries::displayName).orEmpty(),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

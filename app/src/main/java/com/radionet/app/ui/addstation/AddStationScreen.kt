@@ -1,5 +1,6 @@
 package com.radionet.app.ui.addstation
 
+import com.radionet.app.ui.common.KnownCountries
 import com.radionet.app.i18n.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -313,7 +314,7 @@ private fun SearchResultRow(result: RadioBrowserStation, added: Boolean, onAdd: 
         ) {
             Text(result.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1)
             val subtitle = listOfNotNull(
-                result.countryCode.ifBlank { null },
+                result.countryCode.ifBlank { null }?.let(KnownCountries::displayName),
                 result.primaryGenre,
                 result.bitrate.takeIf { it > 0 }?.let { "${it}kbps" }
             ).joinToString(" - ")

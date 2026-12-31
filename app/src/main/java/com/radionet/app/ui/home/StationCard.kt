@@ -1,5 +1,8 @@
 package com.radionet.app.ui.home
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import com.radionet.app.ui.common.KnownCountries
 import com.radionet.app.i18n.tr
 import android.content.Intent
 import android.net.Uri
@@ -258,7 +261,7 @@ fun StationListRow(
                     else -> null
                 }
                 val subtitle = listOfNotNull(
-                    station.countryCode,
+                    station.countryCode?.let(KnownCountries::displayName),
                     station.bitrate?.let { "${it}kbps" },
                     liveTimes
                 ).joinToString(" - ")
@@ -343,16 +346,28 @@ fun StationGridTile(
         onLongClick = onLongClick,
         modifier = modifier
     ) {
-        Box(Modifier.padding(8.dp)) {
-            StationArt(
-                name = station.name,
-                imageUrl = station.imageUrl,
-                modifier = Modifier.fillMaxWidth().aspectRatio(1f),
-                shape = imageShape
-            )
-            if (isLive) {
-                LiveLed(modifier = Modifier.align(Alignment.BottomStart).padding(4.dp), size = 10.dp)
+        Column(Modifier.padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box {
+                StationArt(
+                    name = station.name,
+                    imageUrl = station.imageUrl,
+                    modifier = Modifier.fillMaxWidth().aspectRatio(1f),
+                    shape = imageShape
+                )
+                if (isLive) {
+                    LiveLed(modifier = Modifier.align(Alignment.BottomStart).padding(4.dp), size = 10.dp)
+                }
             }
+            // Always two lines tall, so tiles in a row stay the same height.
+            Text(
+                text = station.name.trim(),
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                minLines = 2,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+            )
         }
     }
 }

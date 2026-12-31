@@ -26,6 +26,12 @@ fun tr(text: String, vararg args: Any?): String {
 }
 
 private val ARABIC = mapOf(
+    "Add to favourites" to "إضافة للمفضلة",
+    "Remove from favourites" to "إزالة من المفضلة",
+    "Name" to "الاسم",
+    "Sort by" to "الترتيب",
+    "My order" to "ترتيبي",
+    "Date added" to "تاريخ الإضافة",
     "No favourites yet" to "لا توجد محطات مفضلة بعد",
     "Swipe a station to the right, or tap the heart in the player bar." to "اسحب المحطة جهة اليمين، أو اضغط على القلب في شريط التشغيل.",
     "Delete station?" to "حذف المحطة؟",
