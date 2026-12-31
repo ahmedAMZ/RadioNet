@@ -105,8 +105,10 @@ class HomeViewModel(
             .map { StationListItem(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Picking List or Grid always shows every station again, so it leaves the favourites view. */
     fun setViewMode(mode: StationViewMode) {
         _viewMode.value = mode
+        _filter.value = _filter.value.copy(favoritesOnly = false)
     }
 
     fun toggleGenreFilter(genre: String) {

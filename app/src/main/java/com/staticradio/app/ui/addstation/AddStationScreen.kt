@@ -1,6 +1,20 @@
 package com.staticradio.app.ui.addstation
 
 import com.staticradio.app.i18n.tr
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,8 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -57,7 +69,11 @@ fun AddStationScreen(
     modifier: Modifier = Modifier
 ) {
     val viewModel: AddStationViewModel = viewModel(factory = AddStationViewModel.Factory(stationDao))
-    val mode by viewModel.mode.collectAsState()
+    // null = the menu of the three ways to add; otherwise the way that was opened.
+    var section by rememberSaveable { mutableStateOf<AddStationMode?>(null) }
+    // Back (button or gesture) leaves an opened section for the menu first.
+    val goBack = { if (section != null) section = null else onBack() }
+    BackHandler(enabled = section != null) { section = null }
 
     LaunchedEffect(Unit) {
         viewModel.stationSaved.collect { onBack() }
@@ -67,9 +83,18 @@ fun AddStationScreen(
         modifier = modifier,
         topBar = {
             TopAppBar(
-                title = { Text(tr("Add stations")) },
+                title = {
+                    Text(
+                        when (section) {
+                            null -> tr("Add stations")
+                            AddStationMode.AUTO -> tr("Auto-add stations")
+                            AddStationMode.SEARCH -> tr("Search")
+                            AddStationMode.MANUAL -> tr("Manual URL")
+                        }
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = goBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr("Back"))
                     }
                 },
@@ -78,33 +103,74 @@ fun AddStationScreen(
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            TabRow(
-                selectedTabIndex = mode.ordinal,
-                containerColor = MaterialTheme.colorScheme.background
-            ) {
-                Tab(
-                    selected = mode == AddStationMode.SEARCH,
-                    onClick = { viewModel.setMode(AddStationMode.SEARCH) },
-                    text = { Text(tr("Search")) }
-                )
-                Tab(
-                    selected = mode == AddStationMode.MANUAL,
-                    onClick = { viewModel.setMode(AddStationMode.MANUAL) },
-                    text = { Text(tr("Manual URL")) }
-                )
-                Tab(
-                    selected = mode == AddStationMode.AUTO,
-                    onClick = { viewModel.setMode(AddStationMode.AUTO) },
-                    text = { Text(tr("Auto-add")) }
-                )
-            }
-
-            when (mode) {
+            when (section) {
+                null -> AddMenu(onPick = { picked ->
+                    viewModel.setMode(picked)
+                    section = picked
+                })
                 AddStationMode.MANUAL -> ManualEntryForm(viewModel, stationDao)
                 AddStationMode.SEARCH -> SearchForm(viewModel)
                 AddStationMode.AUTO -> DiscoverContent(settingsRepository, stationDao)
             }
         }
+    }
+}
+
+@Composable
+private fun AddMenu(onPick: (AddStationMode) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp)
+            .padding(bottom = LocalPlayerBarBottomInset.current),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        AddOption(
+            icon = Icons.Default.AutoAwesome,
+            title = tr("Auto-add stations"),
+            subtitle = tr("Get popular stations by country and language"),
+            onClick = { onPick(AddStationMode.AUTO) }
+        )
+        AddOption(
+            icon = Icons.Default.Search,
+            title = tr("Search"),
+            subtitle = tr("Find a station by name or genre"),
+            onClick = { onPick(AddStationMode.SEARCH) }
+        )
+        AddOption(
+            icon = Icons.Default.Link,
+            title = tr("Manual URL"),
+            subtitle = tr("Add a station from its stream link"),
+            onClick = { onPick(AddStationMode.MANUAL) }
+        )
+    }
+}
+
+@Composable
+private fun AddOption(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.outline, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(32.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
     }
 }
 

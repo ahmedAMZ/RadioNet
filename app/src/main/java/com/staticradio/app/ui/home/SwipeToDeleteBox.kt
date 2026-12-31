@@ -59,25 +59,28 @@ fun SwipeToDeleteBox(
         state = state,
         modifier = modifier,
         backgroundContent = {
-            val favouriting = state.dismissDirection == rightSwipe
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (favouriting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
-                    .padding(horizontal = 24.dp),
-                contentAlignment = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
-                    Alignment.CenterStart else Alignment.CenterEnd
-            ) {
-                Icon(
-                    when {
-                        !favouriting -> Icons.Default.Delete
-                        isFavorite -> Icons.Default.FavoriteBorder
-                        else -> Icons.Default.Favorite
-                    },
-                    contentDescription = tr(if (favouriting) "Favourite" else "Delete"),
-                    tint = if (favouriting) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
-                )
+            // Nothing behind a resting card: the colour would show as a frame around it.
+            if (state.dismissDirection != SwipeToDismissBoxValue.Settled) {
+                val favouriting = state.dismissDirection == rightSwipe
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (favouriting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                        .padding(horizontal = 24.dp),
+                    contentAlignment = if (state.dismissDirection == SwipeToDismissBoxValue.StartToEnd)
+                        Alignment.CenterStart else Alignment.CenterEnd
+                ) {
+                    Icon(
+                        when {
+                            !favouriting -> Icons.Default.Delete
+                            isFavorite -> Icons.Default.FavoriteBorder
+                            else -> Icons.Default.Favorite
+                        },
+                        contentDescription = tr(if (favouriting) "Favourite" else "Delete"),
+                        tint = if (favouriting) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onError
+                    )
+                }
             }
         },
         content = { content() }
