@@ -335,7 +335,7 @@ fun MapScreen(
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = tr("Back"),
-                    tint = androidx.compose.ui.graphics.Color(0xFF17171A)
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
         }
@@ -355,7 +355,7 @@ private fun ZoomButton(label: String, onClick: () -> Unit) {
     ) {
         Text(
             text = label,
-            color = androidx.compose.ui.graphics.Color(0xFF17171A),
+            color = MaterialTheme.colorScheme.onPrimary,
             style = MaterialTheme.typography.titleLarge
         )
     }

@@ -3,7 +3,7 @@ package com.radionet.app.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Post-brutalist palette — see PROJECT_CONTEXT.md "Design direction".
-// Deliberately NOT Material You dynamic pastel color.
+// Material You dynamic color is opt-in, as its own accent choice in Settings.
 val ConcreteLight = Color(0xFFE7E2D6)
 val SurfaceLight = Color(0xFFF1EDE2)
 val KeylineLight = Color(0xFF141412)

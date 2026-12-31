@@ -18,7 +18,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
-enum class AccentColor { REBAR, SIGNAL_BLUE, HAZARD_LIME }
+enum class AccentColor { REBAR, SIGNAL_BLUE, HAZARD_LIME, MATERIAL_YOU }
 enum class ImageShape { CIRCLE, SQUARE, ROUNDED }
 enum class DefaultDestination { STATION_LIST, STATION_GRID, STATION_MAP, MIXES }
 

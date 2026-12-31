@@ -180,7 +180,9 @@ fun SettingsScreen(
             }
             SettingsRow(label = tr("Accent")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AccentColor.entries.forEach { accent ->
+                    AccentColor.entries
+                        .filter { it != AccentColor.MATERIAL_YOU || com.radionet.app.ui.theme.supportsDynamicColor }
+                        .forEach { accent ->
                         ColorSwatch(
                             color = accent.toComposeColor(),
                             selected = accent == accentColor,

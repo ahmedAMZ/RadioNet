@@ -135,7 +135,7 @@ fun PersistentPlayerBar(
 ) {
     if (!state.isVisible || state.station == null) return
     val station = state.station
-    val onAccent = Color(0xFF17171A)
+    val onAccent = MaterialTheme.colorScheme.onPrimary
 
     Surface(
         modifier = modifier
