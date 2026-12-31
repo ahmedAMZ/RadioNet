@@ -70,6 +70,9 @@ interface StationDao {
     @Update
     suspend fun updateStation(station: StationEntity)
 
+    @Query("UPDATE stations SET isFavorite = NOT isFavorite WHERE id = :stationId")
+    suspend fun toggleFavorite(stationId: String)
+
     @Query("DELETE FROM stations WHERE id = :stationId")
     suspend fun deleteStation(stationId: String)
 

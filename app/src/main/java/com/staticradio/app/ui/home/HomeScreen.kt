@@ -123,6 +123,7 @@ fun HomeScreen(
     val styles by viewModel.styles.collectAsState()
     val stations by viewModel.stations.collectAsState()
     val nameSearch by viewModel.nameSearch.collectAsState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var showFilterDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
 
@@ -154,7 +155,7 @@ fun HomeScreen(
 
     val gridLineColor = MaterialTheme.colorScheme.primary
     val bottomInset = LocalPlayerBarBottomInset.current
-    val filterActive = filter.favoritesOnly || filter.genre != null || filter.countryCode != null ||
+    val filterActive = filter.genre != null || filter.countryCode != null ||
         filter.language != null || filter.mood != null || filter.style != null
 
     Column(
@@ -176,7 +177,9 @@ fun HomeScreen(
             },
             searchActive = showSearchBar,
             onAddClick = onAddStation,
-            onSettingsClick = onSettingsClick
+            onSettingsClick = onSettingsClick,
+            favoritesActive = filter.favoritesOnly,
+            onFavoritesClick = viewModel::toggleFavoritesOnly
         )
 
         if (showSearchBar) {
@@ -191,6 +194,15 @@ fun HomeScreen(
             Modifier.squareGridBackground(gridLineColor, cellSize = gridSpacing, lineWidth = gridLineWidth, opacity = gridOpacity)
         } else {
             Modifier
+        }
+
+        if (stations.isEmpty() && filter.favoritesOnly) {
+            EmptyStateMessage(
+                title = tr("No favourites yet"),
+                body = tr("Swipe a station to the right, or tap the heart in the player bar."),
+                modifier = Modifier.fillMaxSize().then(gridBackgroundModifier)
+            )
+            return@Column
         }
 
         if (stations.isEmpty() && !filterActive) {
@@ -210,6 +222,8 @@ fun HomeScreen(
                 items(stations, key = { it.station.id }) { item ->
                     SwipeToDeleteBox(
                         onSwiped = { pendingDelete = item },
+                        isFavorite = item.station.isFavorite,
+                        onFavorite = { scope.launch { app.database.stationDao().toggleFavorite(item.station.id) } },
                         modifier = Modifier.padding(bottom = 9.dp)
                     ) {
                         StationListRow(

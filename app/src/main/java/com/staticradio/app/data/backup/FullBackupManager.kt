@@ -1,5 +1,8 @@
 package com.staticradio.app.data.backup
 
+import com.staticradio.app.data.discovery.AutoDiscoveryScheduler
+import com.staticradio.app.data.settings.SettingsRepository
+import com.staticradio.app.i18n.AppLanguage
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -98,12 +101,15 @@ private data class FullBackupFile(
     val genreVocabulary: List<String> = emptyList(),
     val moodVocabulary: List<String> = emptyList(),
     val styleVocabulary: List<String> = emptyList(),
-    val version: Int = 2
+    val settings: Map<String, String> = emptyMap(),
+    val language: String? = null,
+    val version: Int = 3
 )
 
 class FullBackupManager(
     private val stationDao: StationDao,
-    private val mixDao: MixDao
+    private val mixDao: MixDao,
+    private val settingsRepository: SettingsRepository
 ) {
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true }
 
@@ -177,6 +183,8 @@ class FullBackupManager(
             FullBackupFile(
                 stations = stationExports,
                 mixes = mixExports,
+                settings = settingsRepository.exportAll(),
+                language = AppLanguage.choice,
                 genreVocabulary = allTags.filter { it.type == TagType.GENRE }.map { it.name },
                 moodVocabulary = allTags.filter { it.type == TagType.MOOD }.map { it.name },
                 styleVocabulary = allTags.filter { it.type == TagType.STYLE }.map { it.name }
@@ -270,9 +278,17 @@ class FullBackupManager(
 
         // ---- Stations ----
         var stationCount = 0
+        val idMap = mutableMapOf<String, String>()
+        val existing = stationDao.getAllStationsOnce()
+        val existingIds = existing.map { it.id }.toSet()
+        val idByUrl = existing.associate { it.streamUrl to it.id }
+        val backupIds = b.stations.map { it.id }.toSet()
         for (s in b.stations) {
             if (s.streamUrl.isBlank()) continue
-            val stationId = UUID.randomUUID().toString()
+            // Same id, else same stream URL, means the same station: overwrite it.
+            val stationId = if (s.id in existingIds) s.id
+            else idByUrl[s.streamUrl]?.takeIf { it !in backupIds && it !in idMap.values } ?: s.id
+            idMap[s.id] = stationId
 
             val localImage = imageBytesByOriginalId[s.id]?.let { bytes ->
                 val file = File(imagesDir, "$stationId.jpg")
@@ -280,7 +296,7 @@ class FullBackupManager(
                 "file://${file.absolutePath}"
             }
 
-            stationDao.insertStation(
+            val entity =
                 com.staticradio.app.data.local.StationEntity(
                     id = stationId,
                     streamUrl = s.streamUrl,
@@ -315,7 +331,8 @@ class FullBackupManager(
                     liveTimesTo = s.liveTimesTo,
                     is24x7 = s.is24x7
                 )
-            )
+            if (stationDao.getStationOnce(stationId) == null) stationDao.insertStation(entity)
+            else stationDao.updateStation(entity)
 
             if (s.genres.isNotEmpty()) {
                 GenreTags.replaceStationGenres(stationDao, stationId, s.genres)
@@ -325,8 +342,9 @@ class FullBackupManager(
 
         // ---- Mixes ----
         var mixCount = 0
+        val mixUrls = mixDao.observeMixesWithTracks().first().map { it.mix.url }.toSet()
         for (m in b.mixes) {
-            if (m.url.isBlank()) continue
+            if (m.url.isBlank() || m.url in mixUrls) continue
             val mixId = UUID.randomUUID().toString()
 
             val localImage = imageBytesByOriginalId[m.id]?.let { bytes ->
@@ -367,6 +385,13 @@ class FullBackupManager(
             }
             mixCount++
         }
+
+        // Older backups carry no settings; leave the current ones alone then.
+        if (b.settings.isNotEmpty()) {
+            settingsRepository.importAll(b.settings, idMap)
+            AutoDiscoveryScheduler.setEnabled(context, settingsRepository.discoveryAutoEnabled.first())
+        }
+        b.language?.let { AppLanguage.choice = it }
 
         return ImportResult(stationCount, mixCount)
     }

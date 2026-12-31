@@ -45,7 +45,7 @@ class SettingsViewModel(
 
     private val backupManager = BackupManager(stationDao)
     private val mixBackupManager = MixBackupManager(mixDao)
-    private val fullBackupManager = FullBackupManager(stationDao, mixDao)
+    private val fullBackupManager = FullBackupManager(stationDao, mixDao, settingsRepository)
 
     val sleepTimerEndAtMillis: StateFlow<Long?> = playbackRepository.sleepTimerEndAtMillis
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -178,6 +178,8 @@ class SettingsViewModel(
         viewModelScope.launch {
             _importExportMessage.value = try {
                 val result = fullBackupManager.import(context, uri)
+                // Re-create the screen so a restored language applies right away.
+                (context as? android.app.Activity)?.recreate()
                 tr("Imported %s station(s)", result.stations)
             } catch (e: Exception) {
                 tr("Import failed — check the file is a RadioNet backup zip")

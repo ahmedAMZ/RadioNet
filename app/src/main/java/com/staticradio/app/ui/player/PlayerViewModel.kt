@@ -1,5 +1,12 @@
 package com.staticradio.app.ui.player
 
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
 import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.basicMarquee
@@ -222,6 +229,10 @@ fun PersistentPlayerBar(
                     Spacer(modifier = Modifier.width((-6).dp))
                 }
 
+                state.stationId?.let { FavoriteButton(it, onAccent) }
+
+                Spacer(modifier = Modifier.width((-6).dp))
+
                 IconButton(onClick = onRandom, modifier = Modifier.size(44.dp)) {
                     Icon(Icons.Filled.Shuffle, contentDescription = tr("Random station"), tint = onAccent)
                 }
@@ -241,5 +252,21 @@ fun PersistentPlayerBar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun FavoriteButton(stationId: String, tint: Color) {
+    val app = LocalContext.current.applicationContext as com.staticradio.app.StaticRadioApp
+    val dao = app.database.stationDao()
+    val stations by remember { dao.observeStationsWithTags() }.collectAsState(initial = emptyList())
+    val favorite = stations.any { it.station.id == stationId && it.station.isFavorite }
+    val scope = rememberCoroutineScope()
+    IconButton(onClick = { scope.launch { dao.toggleFavorite(stationId) } }, modifier = Modifier.size(44.dp)) {
+        Icon(
+            if (favorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+            contentDescription = tr("Favourite"),
+            tint = tint
+        )
     }
 }

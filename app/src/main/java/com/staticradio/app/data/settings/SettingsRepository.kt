@@ -1,5 +1,6 @@
 package com.staticradio.app.data.settings
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
@@ -60,6 +61,41 @@ class SettingsRepository(private val context: Context) {
         val DISCOVERY_LAST_RUN = longPreferencesKey("discovery_last_run_millis")
         val DELETED_BLOCKLIST = stringPreferencesKey("deleted_stations_blocklist_json")
         val DISCOVERY_LAST_ADDED = intPreferencesKey("discovery_last_added")
+    }
+
+    /** Every stored setting as "type:value" text, for the backup file. */
+    suspend fun exportAll(): Map<String, String> =
+        context.settingsDataStore.data.first().asMap().entries.associate { (key, value) ->
+            val type = when (value) {
+                is Boolean -> "b"
+                is Int -> "i"
+                is Long -> "l"
+                is Float -> "f"
+                else -> "s"
+            }
+            key.name to "$type:$value"
+        }
+
+    /** Replaces all settings with a backup's. [idMap] maps backed-up station ids to the restored ones. */
+    suspend fun importAll(values: Map<String, String>, idMap: Map<String, String>) {
+        context.settingsDataStore.edit { prefs ->
+            prefs.clear()
+            values.forEach { (name, encoded) ->
+                val value = encoded.substringAfter(':')
+                when (encoded.substringBefore(':')) {
+                    "b" -> prefs[booleanPreferencesKey(name)] = value.toBoolean()
+                    "i" -> prefs[intPreferencesKey(name)] = value.toInt()
+                    "l" -> prefs[longPreferencesKey(name)] = value.toLong()
+                    "f" -> prefs[floatPreferencesKey(name)] = value.toFloat()
+                    else -> prefs[stringPreferencesKey(name)] = value
+                }
+            }
+            listOf(Keys.STATION_ORDER, Keys.SHUFFLE_QUEUE).forEach { key ->
+                prefs[key]?.let { saved ->
+                    prefs[key] = Json.encodeToString(decodeIdList(saved).map { idMap[it] ?: it })
+                }
+            }
+        }
     }
 
     val themeMode: Flow<ThemeMode> = context.settingsDataStore.data.map { prefs ->

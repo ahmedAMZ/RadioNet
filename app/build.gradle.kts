@@ -33,18 +33,14 @@ android {
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
     }
 
+    // The signing key lives in the project, so every build (local or CI) is
+    // signed the same way and updates install over the previous version.
     signingConfigs {
         create("release") {
-            // local.properties on a dev machine, environment variables on CI.
-            fun cfg(name: String): String? =
-                localProperties.getProperty(name) ?: System.getenv(name)?.takeIf { it.isNotBlank() }
-            val storeFilePath = cfg("RELEASE_STORE_FILE")
-            if (storeFilePath != null) {
-                storeFile = file(storeFilePath)
-                storePassword = cfg("RELEASE_STORE_PASSWORD")
-                keyAlias = cfg("RELEASE_KEY_ALIAS")
-                keyPassword = cfg("RELEASE_KEY_PASSWORD")
-            }
+            storeFile = file("radionet.jks")
+            storePassword = "eef7eee4aacb3747b4349d2563acc34c"
+            keyAlias = "radionet"
+            keyPassword = "eef7eee4aacb3747b4349d2563acc34c"
         }
     }
 
@@ -52,11 +48,7 @@ android {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // No keystore configured (e.g. a fork building on GitHub Actions
-            // without secrets): fall back to the debug key so the APK still installs.
-            val releaseSigning = signingConfigs.getByName("release")
-            signingConfig = if (releaseSigning.storeFile != null) releaseSigning
-            else signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 

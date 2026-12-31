@@ -323,7 +323,7 @@ fun SettingsScreen(
         // ---- Backup ----
         SettingsCategory(title = tr("Backup")) {
             Text(
-                tr("One backup, everything: all stations (live broadcast hours, coordinates, description, language, popularity), and any locally-uploaded images."),
+                tr("One backup, everything: all settings, stations, favourites, their order, and any locally-uploaded images."),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )

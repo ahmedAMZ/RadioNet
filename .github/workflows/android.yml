@@ -3,8 +3,7 @@
 #   Tag v1.8.0, or "Run workflow" with a version: published under that version.
 #   Pull request: build only.
 #
-# Signing secrets (Settings -> Secrets and variables -> Actions). Required to publish:
-#   RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
+# Signed with app/radionet.jks (configured in app/build.gradle.kts). No secrets needed.
 name: Android CI
 
 on:
@@ -32,10 +31,6 @@ jobs:
     permissions:
       contents: write
     env:
-      RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       INPUT_VERSION: ${{ inputs.version }}
       PUBLISH: ${{ github.event_name != 'pull_request' }}
     steps:
@@ -54,17 +49,6 @@ jobs:
           echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
           # Always increasing, so a newer build installs over an older one.
           echo "VERSION_CODE=$((20000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-
-      - name: Decode signing key
-        run: |
-          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "$RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
-            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          elif [ "$PUBLISH" = "true" ]; then
-            echo "::error::Signing secrets are missing, see the top of android.yml"; exit 1
-          else
-            echo "::warning::No signing secrets: signed with a temporary debug key"
-          fi
 
       - uses: actions/setup-java@v4
         with:

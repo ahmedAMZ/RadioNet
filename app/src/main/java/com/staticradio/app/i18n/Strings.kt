@@ -26,6 +26,8 @@ fun tr(text: String, vararg args: Any?): String {
 }
 
 private val ARABIC = mapOf(
+    "No favourites yet" to "لا توجد محطات مفضلة بعد",
+    "Swipe a station to the right, or tap the heart in the player bar." to "اسحب المحطة جهة اليمين، أو اضغط على القلب في شريط التشغيل.",
     "Delete station?" to "حذف المحطة؟",
     "This removes it from your library. This can't be undone." to "ستُحذف من مكتبتك ولا يمكن التراجع.",
     "Delete" to "حذف",
@@ -132,7 +134,7 @@ private val ARABIC = mapOf(
     "Warns: uses more data. Keeps a ready-made buffer of the next 3 stations (the ones 'Next' would play) and the next 3 random stations (the ones 'Shuffle' would play) — so casting to a Chromecast starts instantly instead of stalling ~15 seconds while the receiver fills up. Uses extra data: each upcoming station is fetched a second time in the background alongside whatever you're listening to." to "تنبيه: يستهلك بيانات أكثر. يجهز المحطات الثلاث التالية وثلاثاً عشوائية مسبقاً ليبدأ البث إلى Chromecast فوراً.",
     "Favourites stay pinned as their own top section — you can reorder within favourites, and within everything else below them." to "المفضلة تظل في قسم أعلى القائمة، ويمكنك ترتيب كل قسم على حدة.",
     "Which screen the app opens on: the station list, the station grid, or the station map." to "الشاشة التي يفتح عليها التطبيق: القائمة أو الشبكة أو الخريطة.",
-    "One backup, everything: all stations (live broadcast hours, coordinates, description, language, popularity), and any locally-uploaded images." to "نسخة واحدة لكل شيء: المحطات بكل بياناتها والصور المرفوعة من الجهاز.",
+    "One backup, everything: all settings, stations, favourites, their order, and any locally-uploaded images." to "نسخة واحدة لكل شيء: الإعدادات والمحطات والمفضلة وترتيبها والصور المرفوعة من الجهاز.",
     "Imports from older backups (stations-only) still work — everything each of those files contains is restored." to "يمكن استيراد النسخ القديمة أيضاً واستعادة كل محتواها.",
     "Backup exported successfully" to "تم تصدير النسخة الاحتياطية",
     "Export failed" to "فشل التصدير",

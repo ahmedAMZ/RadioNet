@@ -1,5 +1,7 @@
 package com.staticradio.app.ui.common
 
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -57,6 +59,8 @@ fun AppTopBar(
     searchActive: Boolean = false,
     onAddClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    favoritesActive: Boolean = false,
+    onFavoritesClick: () -> Unit = {},
     subtitle: String? = null,
     onBackClick: (() -> Unit)? = null
 ) {
@@ -134,6 +138,14 @@ fun AppTopBar(
                             SegmentDivider(keyline)
                             SegmentHalf(active = searchActive, onClick = onSearchClick) { tint ->
                                 Icon(Icons.Filled.Search, contentDescription = tr("Search"), tint = tint)
+                            }
+                            SegmentDivider(keyline)
+                            SegmentHalf(active = favoritesActive, onClick = onFavoritesClick) { tint ->
+                                Icon(
+                                    if (favoritesActive) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                                    contentDescription = tr("Favourites"),
+                                    tint = tint
+                                )
                             }
                         }
                     } else {

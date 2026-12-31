@@ -150,7 +150,7 @@ fun MapScreen(
     val moods = homeViewModel?.moods?.collectAsState()?.value ?: emptyList()
     val styles = homeViewModel?.styles?.collectAsState()?.value ?: emptyList()
 
-    val filterActive = filter != null && (filter.favoritesOnly || filter.genre != null || filter.countryCode != null ||
+    val filterActive = filter != null && (filter.genre != null || filter.countryCode != null ||
         filter.language != null || filter.mood != null || filter.style != null)
 
     if (showFilterDialog && homeViewModel != null && filter != null) {
@@ -232,7 +232,9 @@ fun MapScreen(
                 } else null,
                 searchActive = showSearchBar,
                 onAddClick = onAddClick,
-                onSettingsClick = onSettingsClick
+                onSettingsClick = onSettingsClick,
+            favoritesActive = filter?.favoritesOnly == true,
+            onFavoritesClick = homeViewModel::toggleFavoritesOnly
             )
             if (showSearchBar && homeViewModel != null) {
                 com.staticradio.app.ui.common.NameSearchBar(
