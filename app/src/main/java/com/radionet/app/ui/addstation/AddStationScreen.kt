@@ -235,6 +235,8 @@ private fun SearchForm(viewModel: AddStationViewModel) {
     val isSearching by viewModel.isSearching.collectAsState()
     val error by viewModel.searchError.collectAsState()
 
+    val addedIds by viewModel.addedIds.collectAsState()
+
     LaunchedEffect(query) {
         if (query.isNotBlank()) {
             kotlinx.coroutines.delay(400)
@@ -284,7 +286,11 @@ private fun SearchForm(viewModel: AddStationViewModel) {
                 contentPadding = PaddingValues(top = 12.dp, bottom = LocalPlayerBarBottomInset.current)
             ) {
                 items(results, key = { it.stationUuid }) { result ->
-                    SearchResultRow(result = result, onAdd = { viewModel.importStation(result) })
+                    SearchResultRow(
+                        result = result,
+                        added = result.stationUuid in addedIds,
+                        onAdd = { viewModel.importStation(result) }
+                    )
                 }
             }
         }
@@ -292,7 +298,7 @@ private fun SearchForm(viewModel: AddStationViewModel) {
 }
 
 @Composable
-private fun SearchResultRow(result: RadioBrowserStation, onAdd: () -> Unit) {
+private fun SearchResultRow(result: RadioBrowserStation, added: Boolean, onAdd: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -320,6 +326,6 @@ private fun SearchResultRow(result: RadioBrowserStation, onAdd: () -> Unit) {
                 )
             }
         }
-        TextButton(onClick = onAdd) { Text(tr("Add")) }
+        TextButton(onClick = onAdd, enabled = !added) { Text(tr(if (added) "Added" else "Add")) }
     }
 }

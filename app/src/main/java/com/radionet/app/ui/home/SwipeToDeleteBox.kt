@@ -3,6 +3,12 @@ package com.radionet.app.ui.home
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.material3.SwipeToDismissBoxState
+import androidx.compose.ui.layout.onSizeChanged
+import kotlin.math.abs
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -26,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 
+/** How much of the row's width must be dragged before a swipe counts. */
+private const val SWIPE_FRACTION = 0.5f
+
 /**
  * Swipe right to add/remove a favourite, left to delete. The row always springs back — [onSwiped]
  * only asks the caller to confirm, so an accidental swipe can't lose a station.
@@ -48,16 +57,25 @@ fun SwipeToDeleteBox(
     // The state is remembered once, so read the latest callbacks through these.
     val currentFavorite by rememberUpdatedState(onFavorite)
     val currentDelete by rememberUpdatedState(onSwiped)
+    // A quick flick passes the distance threshold on speed alone, so the distance
+    // actually dragged is checked again on release.
+    var width by remember { mutableIntStateOf(0) }
+    val stateRef = remember { arrayOfNulls<SwipeToDismissBoxState>(1) }
     val state = rememberSwipeToDismissBoxState(
         confirmValueChange = { value ->
-            if (value == rightSwipe) currentFavorite()
-            else if (value != SwipeToDismissBoxValue.Settled) currentDelete()
+            val dragged = abs(stateRef[0]?.requireOffset() ?: 0f)
+            if (width > 0 && dragged >= width * SWIPE_FRACTION) {
+                if (value == rightSwipe) currentFavorite()
+                else if (value != SwipeToDismissBoxValue.Settled) currentDelete()
+            }
             false
-        }
+        },
+        positionalThreshold = { totalDistance -> totalDistance * SWIPE_FRACTION }
     )
+    stateRef[0] = state
     SwipeToDismissBox(
         state = state,
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { width = it.width },
         backgroundContent = {
             // Nothing behind a resting card: the colour would show as a frame around it.
             if (state.dismissDirection != SwipeToDismissBoxValue.Settled) {

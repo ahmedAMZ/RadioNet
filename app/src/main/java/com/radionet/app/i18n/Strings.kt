@@ -66,6 +66,7 @@ private val ARABIC = mapOf(
     "Search by name" to "البحث بالاسم",
     "Search by genre tag" to "البحث بالتصنيف",
     "Add" to "إضافة",
+    "Added" to "تمت الإضافة",
     "Clear search" to "مسح البحث",
     "Settings" to "الإعدادات",
     "Filter" to "تصفية",

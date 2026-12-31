@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -26,6 +27,9 @@ data class RadioGardenStation(
     val streamUrl: String
         get() = "https://radio.garden/api/ara/content/listen/$channelId/channel.mp3"
 }
+
+/** Marks a search result that came from Radio Garden rather than Radio Browser. */
+const val RADIO_GARDEN_PREFIX = "rg:"
 
 /**
  * Secondary source: Radio Garden (radio.garden). It has no official public
@@ -58,6 +62,31 @@ class RadioGardenApi(private val client: OkHttpClient = OkHttpClient()) {
 
     private fun norm(name: String): String =
         name.lowercase().replace("the ", "").replace(Regex("[^a-z ]"), "").trim()
+
+    /** Stations matching [query] anywhere in the world. Empty on any failure. */
+    suspend fun search(query: String): List<RadioBrowserStation> = withContext(Dispatchers.IO) {
+        val url = "https://radio.garden/api/search".toHttpUrl().newBuilder()
+            .addQueryParameter("q", query)
+            .build()
+        val hits = fetch(url.toString())?.get("hits").obj()?.get("hits").arr()
+            ?: return@withContext emptyList()
+        hits.mapNotNull { hit ->
+            val source = hit.obj()?.get("_source").obj() ?: return@mapNotNull null
+            // Details sit either directly in the source or under "page".
+            val page = source["page"].obj() ?: source
+            val path = page["url"].str() ?: return@mapNotNull null
+            if (!path.contains("/listen/")) return@mapNotNull null
+            val channelId = path.trimEnd('/').substringAfterLast('/')
+            val name = page["title"].str() ?: return@mapNotNull null
+            RadioBrowserStation(
+                stationUuid = RADIO_GARDEN_PREFIX + channelId,
+                name = name,
+                url = "$base/listen/$channelId/channel.mp3",
+                countryCode = source["code"].str() ?: "",
+                tags = (page["subtitle"].str() ?: "").replace(",", " -")
+            )
+        }.distinctBy { it.stationUuid }
+    }
 
     suspend fun stationsForCountry(
         countryName: String,

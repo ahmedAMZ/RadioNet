@@ -10,6 +10,12 @@ import com.radionet.app.data.local.StationDao
 import com.radionet.app.data.local.StationEntity
 import com.radionet.app.data.remote.RadioBrowserApi
 import com.radionet.app.data.remote.RadioBrowserStation
+import com.radionet.app.data.remote.RadioGardenApi
+import com.radionet.app.data.remote.RADIO_GARDEN_PREFIX
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,8 +36,15 @@ enum class AddStationMode { SEARCH, MANUAL, AUTO, DELETED }
  */
 class AddStationViewModel(
     private val stationDao: StationDao,
-    private val radioBrowserApi: RadioBrowserApi
+    private val radioBrowserApi: RadioBrowserApi,
+    private val radioGardenApi: RadioGardenApi = RadioGardenApi()
 ) : ViewModel() {
+
+    private var searchJob: Job? = null
+
+    /** Ids of the search results added while this screen is open. */
+    private val _addedIds = MutableStateFlow<Set<String>>(emptySet())
+    val addedIds: StateFlow<Set<String>> = _addedIds
 
     private val _mode = MutableStateFlow(AddStationMode.SEARCH)
     val mode: StateFlow<AddStationMode> = _mode
@@ -111,11 +124,21 @@ class AddStationViewModel(
     fun search() {
         val q = _query.value.trim()
         if (q.isEmpty()) return
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _isSearching.value = true
             _searchError.value = null
             try {
-                _searchResults.value = radioBrowserApi.searchStations(q)
+                // Both directories at once; a failure in one still shows the other.
+                _searchResults.value = coroutineScope {
+                    val browser = async { radioBrowserApi.searchStations(q, limit = 100) }
+                    val garden = async { radioGardenApi.search(q) }
+                    val first = browser.await()
+                    val names = first.map { it.name.trim().lowercase() + it.countryCode }.toSet()
+                    first + garden.await().filterNot { it.name.trim().lowercase() + it.countryCode in names }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _searchError.value = tr("Search failed — check your connection.")
                 _searchResults.value = emptyList()
@@ -128,11 +151,14 @@ class AddStationViewModel(
     fun searchByTag() {
         val tag = _tagQuery.value.trim()
         if (tag.isEmpty()) return
-        viewModelScope.launch {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _isSearching.value = true
             _searchError.value = null
             try {
                 _searchResults.value = radioBrowserApi.searchStationsByTag(tag)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _searchError.value = tr("Search failed — check your connection.")
                 _searchResults.value = emptyList()
@@ -143,6 +169,9 @@ class AddStationViewModel(
     }
 
     fun importStation(result: RadioBrowserStation) {
+        if (result.stationUuid in _addedIds.value) return
+        _addedIds.value += result.stationUuid
+        val fromGarden = result.stationUuid.startsWith(RADIO_GARDEN_PREFIX)
         viewModelScope.launch {
             insertStation(
                 streamUrl = result.streamUrl,
@@ -151,8 +180,8 @@ class AddStationViewModel(
                 country = result.countryCode.ifBlank { null },
                 bitrate = result.bitrate.takeIf { it > 0 },
                 image = result.favicon.ifBlank { null },
-                radioBrowserUuid = result.stationUuid,
-                clickCount = result.clickCount,
+                radioBrowserUuid = result.stationUuid.takeUnless { fromGarden },
+                clickCount = result.clickCount.takeUnless { fromGarden },
                 latitude = result.geoLat,
                 longitude = result.geoLong,
                 language = result.language.ifBlank { null },
@@ -160,7 +189,6 @@ class AddStationViewModel(
                 mood = null,
                 style = null
             )
-            _stationSaved.trySend(Unit)
         }
     }
 
