@@ -55,7 +55,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.staticradio.app.BuildConfig
 import com.staticradio.app.data.local.MixDao
 import com.staticradio.app.data.local.StationDao
 import com.staticradio.app.data.settings.AccentColor
@@ -73,7 +72,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
-private const val KOFI_URL = "https://ko-fi.com/W4T623HDPA"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -342,18 +340,6 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-
-        KofiButton(onClick = {
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(KOFI_URL))) }
-        })
-
-        Text(
-            text = tr("Build %s", BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
     }
     }
 }
@@ -405,22 +391,6 @@ private fun GridCustomizationControls(
         Slider(value = opacity, onValueChange = onOpacityChange, valueRange = 0f..1f)
 
         OutlinedButton(onClick = onReset) { Text(tr("Reset to default")) }
-    }
-}
-
-@Composable
-private fun KofiButton(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 8.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFF525252))
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(tr("Support me on Ko-fi"), color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
 }
 

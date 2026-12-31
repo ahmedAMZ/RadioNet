@@ -234,7 +234,7 @@ fun MapScreen(
                 onAddClick = onAddClick,
                 onSettingsClick = onSettingsClick,
             favoritesActive = filter?.favoritesOnly == true,
-            onFavoritesClick = homeViewModel::toggleFavoritesOnly
+            onFavoritesClick = { homeViewModel?.toggleFavoritesOnly() }
             )
             if (showSearchBar && homeViewModel != null) {
                 com.staticradio.app.ui.common.NameSearchBar(

@@ -342,10 +342,17 @@ class FullBackupManager(
 
         // ---- Mixes ----
         var mixCount = 0
-        val mixUrls = mixDao.observeMixesWithTracks().first().map { it.mix.url }.toSet()
+        val mixIdByUrl = mixDao.observeMixesWithTracks().first().associate { it.mix.url to it.mix.id }
         for (m in b.mixes) {
-            if (m.url.isBlank() || m.url in mixUrls) continue
+            if (m.url.isBlank()) continue
+            // Already here: keep it, but remember its id so the saved mix order still applies.
+            val existingMixId = mixIdByUrl[m.url]
+            if (existingMixId != null) {
+                idMap[m.id] = existingMixId
+                continue
+            }
             val mixId = UUID.randomUUID().toString()
+            idMap[m.id] = mixId
 
             val localImage = imageBytesByOriginalId[m.id]?.let { bytes ->
                 val file = File(imagesDir, "$mixId.jpg")

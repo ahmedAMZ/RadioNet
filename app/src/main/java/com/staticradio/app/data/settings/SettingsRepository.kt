@@ -76,7 +76,7 @@ class SettingsRepository(private val context: Context) {
             key.name to "$type:$value"
         }
 
-    /** Replaces all settings with a backup's. [idMap] maps backed-up station ids to the restored ones. */
+    /** Replaces all settings with a backup's. [idMap] maps backed-up station and mix ids to the restored ones. */
     suspend fun importAll(values: Map<String, String>, idMap: Map<String, String>) {
         context.settingsDataStore.edit { prefs ->
             prefs.clear()
@@ -90,7 +90,7 @@ class SettingsRepository(private val context: Context) {
                     else -> prefs[stringPreferencesKey(name)] = value
                 }
             }
-            listOf(Keys.STATION_ORDER, Keys.SHUFFLE_QUEUE).forEach { key ->
+            listOf(Keys.STATION_ORDER, Keys.MIX_ORDER, Keys.SHUFFLE_QUEUE).forEach { key ->
                 prefs[key]?.let { saved ->
                     prefs[key] = Json.encodeToString(decodeIdList(saved).map { idMap[it] ?: it })
                 }

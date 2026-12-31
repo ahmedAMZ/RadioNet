@@ -123,7 +123,6 @@ fun HomeScreen(
     val styles by viewModel.styles.collectAsState()
     val stations by viewModel.stations.collectAsState()
     val nameSearch by viewModel.nameSearch.collectAsState()
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var showFilterDialog by remember { mutableStateOf(false) }
     var showSearchBar by remember { mutableStateOf(false) }
 
