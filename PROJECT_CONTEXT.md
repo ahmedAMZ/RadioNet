@@ -52,7 +52,7 @@ touches Google Play Services, and only once the user turns it on.
   `applicationId`, so switching between them (or reinstalling a release build
   after testing debug, or vice versa) reliably produces
   `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Standing resolution used throughout
-  this project: `adb uninstall com.staticradio.app` then reinstall the new
+  this project: `adb uninstall com.radionet.app` then reinstall the new
   APK. This **wipes all on-device app data** (Room DB + DataStore prefs) —
   it's happened many times this session and is treated as an accepted cost
   of iterating quickly, but always mention it to the user after doing it so
@@ -80,7 +80,7 @@ touches Google Play Services, and only once the user turns it on.
   destructively-recreated) database — see "Data model" below for the actual
   seed lists. If you query the on-device SQLite file directly to debug
   something, remember Room runs in **WAL mode**: `adb shell run-as
-  com.staticradio.app cat databases/static-radio.db` alone will NOT show
+  com.radionet.app cat databases/static-radio.db` alone will NOT show
   recent writes — you need to also pull `static-radio.db-wal` and
   `static-radio.db-shm` alongside it (`adb exec-out run-as ... cat <file>`,
   not `adb shell ... cat <file> >` from PowerShell — the latter's `>`
@@ -101,7 +101,7 @@ touches Google Play Services, and only once the user turns it on.
   release build can never update the existing installed app again, only a
   fresh uninstall/reinstall.
 - Build a signed release APK: `.\gradlew.bat :app:assembleRelease
-  --console=plain` → output at `app/build/outputs/apk/release/app-release.apk`.
+  --console=plain` → output at `app/build/outputs/apk/release/RadioNet.apk`.
   Verify signing with `apksigner verify --verbose <path>` (not `jarsigner` —
   AGP signs with v2 by default, which `jarsigner` can't see, reporting a
   false "jar is unsigned"). Located at
@@ -114,7 +114,7 @@ touches Google Play Services, and only once the user turns it on.
   what shipped in each). Bump both again for the next release build.
 
 ## Architecture decisions
-- Kotlin + Jetpack Compose, single-module app (`com.staticradio.app`)
+- Kotlin + Jetpack Compose, single-module app (`com.radionet.app`)
 - Media3 (ExoPlayer + MediaSession) for playback, in `RadioPlaybackService`
   (a `MediaLibraryService`, not just `MediaSessionService` — needed for the
   Android Auto browse tree, see "Playback details worth knowing"). UI talks
@@ -237,7 +237,7 @@ touches Google Play Services, and only once the user turns it on.
   showBackgroundGrid + gridSpacingDp/gridLineWidthDp/gridOpacity (with a
   reset-to-default), bufferSeconds, castEnabled (Chromecast toggle, off by
   default — see Chromecast above).
-- No DI framework — manual `by lazy` singletons in `StaticRadioApp`
+- No DI framework — manual `by lazy` singletons in `RadioNetApp`
   (Application class).
 - **Navigation** (`ui/nav/StaticApp.kt`): no bottom nav bar. A single shared
   `AppTopBar` composable (`ui/common/AppTopBar.kt`) is the sole navigation

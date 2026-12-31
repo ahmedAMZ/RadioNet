@@ -21,9 +21,9 @@
 </div>
 
 <div align="center">
-<img src="screenshots/screenshot-1.jpg" width="30%" alt="قائمة المحطات 1">
-<img src="screenshots/screenshot-2.jpg" width="30%" alt="قائمة المحطات 2">
-<img src="screenshots/screenshot-3.jpg" width="30%" alt="قائمة المحطات 3">
+<img src="screenshots/radionet-1.jpg" width="30%" alt="قائمة المحطات 1">
+<img src="screenshots/radionet-2.jpg" width="30%" alt="قائمة المحطات 2">
+<img src="screenshots/radionet-3.jpg" width="30%" alt="قائمة المحطات 3">
 </div>
 
 <div dir="rtl">

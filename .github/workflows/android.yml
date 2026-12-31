@@ -61,7 +61,7 @@ jobs:
       - run: bash ./gradlew :app:assembleRelease --stacktrace --console=plain
 
       - name: Rename APK
-        run: mv app/build/outputs/apk/release/app-release.apk RadioNet.apk
+        run: mv app/build/outputs/apk/release/RadioNet.apk RadioNet.apk
 
       - uses: actions/upload-artifact@v4
         with:

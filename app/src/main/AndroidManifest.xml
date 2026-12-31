@@ -12,7 +12,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
-        android:name=".StaticRadioApp"
+        android:name=".RadioNetApp"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -29,7 +29,7 @@
 
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.staticradio.app.cast.CastOptionsProvider" />
+            android:value="com.radionet.app.cast.CastOptionsProvider" />
 
         <activity
             android:name=".MainActivity"

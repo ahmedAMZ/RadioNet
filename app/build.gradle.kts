@@ -16,11 +16,11 @@ val localProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.staticradio.app"
+    namespace = "com.radionet.app"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.staticradio.app"
+        applicationId = "com.radionet.app"
         minSdk = 26
         targetSdk = 34
         versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 9
@@ -49,6 +49,14 @@ android {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    // The installable file is named after the app.
+    applicationVariants.all {
+        outputs.all {
+            (this as com.android.build.gradle.internal.api.BaseVariantOutputImpl)
+                .outputFileName = "RadioNet.apk"
         }
     }
 
