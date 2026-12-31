@@ -1,6 +1,7 @@
-# One job, one APK: always the release build.
-#   Push / pull request: the APK is in the run's Artifacts.
-#   Tag v1.7.0, or "Run workflow" with a version: it is also published as a GitHub Release.
+# One job, one APK: build the release, then publish it as a GitHub Release.
+#   Push to main/master: published automatically as 1.7.<run number>.
+#   Tag v1.8.0, or "Run workflow" with a version: published under that version.
+#   Pull request: build only.
 #
 # Signing secrets (Settings -> Secrets and variables -> Actions). Required to publish:
 #   RELEASE_KEYSTORE_BASE64, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS, RELEASE_KEY_PASSWORD
@@ -36,21 +37,23 @@ jobs:
       RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
       RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       INPUT_VERSION: ${{ inputs.version }}
-      PUBLISH: ${{ startsWith(github.ref, 'refs/tags/v') || inputs.version != '' && github.event_name == 'workflow_dispatch' }}
+      PUBLISH: ${{ github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v4
 
       - name: Read version
         if: env.PUBLISH == 'true'
         run: |
-          VERSION="${INPUT_VERSION:-$GITHUB_REF_NAME}"
+          if [ -n "$INPUT_VERSION" ]; then VERSION="$INPUT_VERSION"
+          elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then VERSION="$GITHUB_REF_NAME"
+          else VERSION="1.7.$GITHUB_RUN_NUMBER"; fi
           VERSION="${VERSION#v}"
-          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]]; then
-            echo "::error::Version must look like 1.7.0 (got '$VERSION')"; exit 1
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like 1.8.0 (got '$VERSION')"; exit 1
           fi
-          IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
           echo "VERSION_NAME=$VERSION" >> "$GITHUB_ENV"
-          echo "VERSION_CODE=$((10#$MAJOR * 10000 + 10#$MINOR * 100 + 10#$PATCH))" >> "$GITHUB_ENV"
+          # Always increasing, so a newer build installs over an older one.
+          echo "VERSION_CODE=$((20000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - name: Decode signing key
         run: |
@@ -87,6 +90,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION_NAME }}
+          target_commitish: ${{ github.sha }}
           name: RadioNet ${{ env.VERSION_NAME }}
           files: RadioNet.apk
           generate_release_notes: true
