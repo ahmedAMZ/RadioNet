@@ -1,5 +1,6 @@
 package com.staticradio.app.ui.discover
 
+import androidx.compose.material3.ExperimentalMaterial3Api
 import com.staticradio.app.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
